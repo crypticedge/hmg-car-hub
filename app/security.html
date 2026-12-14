@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Sign-in security</title>
+<style>*{box-sizing:border-box}body{font:14px system-ui;background:#111217;color:#ccccdc;max-width:520px;margin:auto;padding:12px}a{color:#6e9fff;text-decoration:none}
+section{background:#181b1f;border:1px solid #2c3235;border-radius:4px;padding:10px;margin:10px 0}h3{margin:0 0 6px;font-size:12px;font-weight:600;color:#8e8ea0;text-transform:uppercase}
+input,button{display:block;width:100%;height:38px;font:inherit;background:#22252b;color:#ccccdc;border:1px solid #3a3f45;border-radius:4px;padding:0 8px;margin:6px 0}button{cursor:pointer}
+img{display:block;margin:8px auto;max-width:100%}code{word-break:break-all}#msg{color:#f2cc60}</style>
+<p><a href=/setup>Back to Setup</a></p>
+<section><h3>Move to a new authenticator</h3>
+<p>Two-step sign-in is always on. Use this for a new phone or a different app. Your current authenticator keeps working until you confirm the new one.</p>
+<input id=pw type=password placeholder="Your sign-in password" autocomplete=current-password><button onclick="begin()">Show new QR code</button></section>
+<section id=step hidden><h3>Scan, then confirm</h3><p>Scan with the authenticator app on the new device.</p><img id=qr alt="QR code">
+<p>On this phone? <a id=link>Open in authenticator</a>, or type this key: <code id=key></code></p>
+<input id=code inputmode=numeric autocomplete=one-time-code placeholder="6-digit code from the new app"><button onclick="finish()">Confirm new authenticator</button></section>
+<p id=msg></p>
+<script>
+const el=i=>document.getElementById(i);
+async function send(b){el('msg').textContent='Working...';const r=await(await fetch('/security',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})).json();el('msg').textContent=r.error||r.ok||'';return r}
+async function begin(){const r=await send({password:el('pw').value});if(r.error)return;el('pw').value='';el('qr').src=r.qr;el('key').textContent=r.key;el('link').href=r.link;el('step').hidden=false}
+async function finish(){const r=await send({code:el('code').value});if(!r.error){el('step').hidden=true;el('qr').removeAttribute('src');el('key').textContent='';el('code').value=''}}
+</script>

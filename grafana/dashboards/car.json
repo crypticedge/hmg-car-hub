@@ -1,0 +1,44 @@
+{
+ "uid": "car",
+ "title": "Car",
+ "schemaVersion": 39,
+ "links": [
+  {
+   "type": "dashboards",
+   "title": "Dashboards",
+   "asDropdown": true,
+   "tags": []
+  }
+ ],
+ "templating": {
+  "list": [
+   {
+    "name": "hub_url",
+    "label": "Car page address",
+    "type": "textbox",
+    "query": "http://localhost:8082",
+    "current": {
+     "text": "http://localhost:8082",
+     "value": "http://localhost:8082"
+    }
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "text",
+   "title": "Car (contacts the car service only when you tap)",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 64
+   },
+   "options": {
+    "mode": "html",
+    "content": "<iframe src=\"${hub_url}/car\" style=\"width:100%;height:100%;min-height:900px;border:0\"></iframe>"
+   }
+  }
+ ]
+}

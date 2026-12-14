@@ -1,0 +1,2 @@
+hyundai_kia_connect_api==5.5.2
+segno==1.6.6

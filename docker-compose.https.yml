@@ -1,0 +1,28 @@
+# Outside access with HTTPS and MFA. First run deploy/setup-mfa.sh (see README).
+# Needs Docker Compose 2.24 or newer. The plain car page port is removed; Caddy is the way in.
+services:
+  hub:
+    ports: !override ["${FEED_BIND:-127.0.0.1}:8083:8083"]
+    environment:
+      PROXY_SECRET: ${PROXY_SECRET:?run deploy/setup-mfa.sh first}
+      # for moving to a new authenticator from the Setup page
+      CAR_HOST: ${CAR_HOST:?run deploy/setup-mfa.sh first}
+    volumes: ["./deploy/authelia:/authelia:ro"]
+  authelia:
+    image: authelia/authelia:4.39
+    restart: unless-stopped
+    volumes: ["./deploy/authelia:/config"]
+    environment:
+      TZ: ${TZ:-America/New_York}
+      PUID: "1000"
+      PGID: "1000"
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [authelia]
+    ports: ["80:80", "443:443"]
+    environment:
+      CAR_HOST: ${CAR_HOST}
+      PROXY_SECRET: ${PROXY_SECRET}
+    volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+volumes: {caddy: {}}

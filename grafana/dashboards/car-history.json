@@ -1,0 +1,607 @@
+{
+ "uid": "car-history",
+ "title": "Car history",
+ "schemaVersion": 39,
+ "refresh": "1m",
+ "time": {
+  "from": "now-30d",
+  "to": "now"
+ },
+ "links": [
+  {
+   "type": "dashboards",
+   "title": "Dashboards",
+   "asDropdown": true,
+   "tags": []
+  }
+ ],
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "Trips",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "carapi"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "http://hub:8083/summary?from=${__from}&to=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "columns": [
+      {
+       "selector": "trips",
+       "text": "Trips",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "carapi"
+   },
+   "options": {
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "/.*/"
+    }
+   }
+  },
+  {
+   "id": 2,
+   "type": "stat",
+   "title": "Miles",
+   "gridPos": {
+    "x": 4,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "carapi"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "http://hub:8083/summary?from=${__from}&to=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "columns": [
+      {
+       "selector": "mi",
+       "text": "Miles",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "carapi"
+   },
+   "options": {
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "/.*/"
+    }
+   }
+  },
+  {
+   "id": 3,
+   "type": "stat",
+   "title": "kWh used",
+   "gridPos": {
+    "x": 8,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "carapi"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "http://hub:8083/summary?from=${__from}&to=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "columns": [
+      {
+       "selector": "kwh",
+       "text": "kWh used",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "carapi"
+   },
+   "options": {
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "/.*/"
+    }
+   }
+  },
+  {
+   "id": 4,
+   "type": "stat",
+   "title": "mi/kWh",
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "carapi"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "http://hub:8083/summary?from=${__from}&to=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "columns": [
+      {
+       "selector": "mikwh",
+       "text": "mi/kWh",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "carapi"
+   },
+   "options": {
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "/.*/"
+    }
+   }
+  },
+  {
+   "id": 5,
+   "type": "stat",
+   "title": "kWh regenerated",
+   "gridPos": {
+    "x": 16,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "carapi"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "http://hub:8083/summary?from=${__from}&to=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "columns": [
+      {
+       "selector": "regen",
+       "text": "kWh regenerated",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "carapi"
+   },
+   "options": {
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "/.*/"
+    }
+   }
+  },
+  {
+   "id": 6,
+   "type": "stat",
+   "title": "Odometer (last reported)",
+   "gridPos": {
+    "x": 20,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "expr": "last_over_time(car_odometer_miles[15d])"
+    }
+   ],
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "options": {
+    "graphMode": "none"
+   }
+  },
+  {
+   "id": 7,
+   "type": "timeseries",
+   "title": "Miles per day",
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "carapi"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "http://hub:8083/days?from=${__from}&to=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "columns": [
+      {
+       "selector": "ts",
+       "text": "Time",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "mi",
+       "text": "Miles",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "carapi"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 80
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 8,
+   "type": "timeseries",
+   "title": "Efficiency by trip (mi/kWh)",
+   "gridPos": {
+    "x": 12,
+    "y": 4,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "carapi"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "http://hub:8083/trips?from=${__from}&to=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "columns": [
+      {
+       "selector": "ts",
+       "text": "Time",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "mikwh",
+       "text": "mi/kWh",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "carapi"
+   }
+  },
+  {
+   "id": 9,
+   "type": "barchart",
+   "title": "Energy by trip (kWh)",
+   "gridPos": {
+    "x": 0,
+    "y": 12,
+    "w": 24,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "carapi"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "http://hub:8083/trips?from=${__from}&to=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "columns": [
+      {
+       "selector": "label",
+       "text": "Trip",
+       "type": "string"
+      },
+      {
+       "selector": "drivetrain",
+       "text": "Drivetrain",
+       "type": "number"
+      },
+      {
+       "selector": "climate",
+       "text": "Climate",
+       "type": "number"
+      },
+      {
+       "selector": "accessories",
+       "text": "Accessories",
+       "type": "number"
+      },
+      {
+       "selector": "batterycare",
+       "text": "Battery care",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "carapi"
+   },
+   "options": {
+    "stacking": "normal",
+    "xField": "Trip"
+   }
+  },
+  {
+   "id": 10,
+   "type": "timeseries",
+   "title": "Battery and fuel, as last reported",
+   "gridPos": {
+    "x": 0,
+    "y": 20,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "expr": "car_ev_battery_percent",
+     "legendFormat": "EV battery"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "expr": "car_12v_percent",
+     "legendFormat": "12V battery"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "expr": "car_fuel_percent",
+     "legendFormat": "Fuel"
+    }
+   ],
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 11,
+   "type": "timeseries",
+   "title": "Range in miles, as last reported",
+   "gridPos": {
+    "x": 12,
+    "y": 20,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "expr": "car_range_miles",
+     "legendFormat": "Electric"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "expr": "car_fuel_range_miles",
+     "legendFormat": "Fuel"
+    }
+   ],
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   }
+  },
+  {
+   "id": 12,
+   "type": "table",
+   "title": "Trips",
+   "gridPos": {
+    "x": 0,
+    "y": 28,
+    "w": 24,
+    "h": 10
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "carapi"
+     },
+     "type": "json",
+     "source": "url",
+     "parser": "backend",
+     "format": "table",
+     "url": "http://hub:8083/trips?from=${__from}&to=${__to}",
+     "url_options": {
+      "method": "GET"
+     },
+     "columns": [
+      {
+       "selector": "ts",
+       "text": "Time",
+       "type": "timestamp_epoch"
+      },
+      {
+       "selector": "mi",
+       "text": "Miles",
+       "type": "number"
+      },
+      {
+       "selector": "minutes",
+       "text": "Minutes",
+       "type": "number"
+      },
+      {
+       "selector": "avg",
+       "text": "Avg mph",
+       "type": "number"
+      },
+      {
+       "selector": "max",
+       "text": "Max mph",
+       "type": "number"
+      },
+      {
+       "selector": "kwh",
+       "text": "kWh",
+       "type": "number"
+      },
+      {
+       "selector": "mikwh",
+       "text": "mi/kWh",
+       "type": "number"
+      },
+      {
+       "selector": "regen",
+       "text": "Regen kWh",
+       "type": "number"
+      }
+     ]
+    }
+   ],
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "carapi"
+   }
+  }
+ ]
+}

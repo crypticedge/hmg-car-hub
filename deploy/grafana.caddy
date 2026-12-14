@@ -1,0 +1,13 @@
+# the bundled Grafana, behind the same sign-in
+{$CAR_HOST}:3000 {
+	route {
+		header Strict-Transport-Security "max-age=31536000"
+		request_header -Remote-User
+		request_header -X-Webauth-User
+		forward_auth {$AUTH_UPSTREAM:authelia:9091} {
+			uri /authelia/api/authz/forward-auth
+			copy_headers Remote-User>X-Webauth-User
+		}
+		reverse_proxy {$GRAFANA_UPSTREAM:grafana:3000}
+	}
+}

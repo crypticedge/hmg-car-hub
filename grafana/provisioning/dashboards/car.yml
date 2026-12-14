@@ -1,0 +1,3 @@
+apiVersion: 1
+providers:
+- {name: car, type: file, options: {path: /dash}}

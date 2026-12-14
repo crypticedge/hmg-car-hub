@@ -1,0 +1,126 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Car</title>
+<style>*{box-sizing:border-box}body{font:14px system-ui;background:#111217;color:#ccccdc;margin:0;padding:8px}a{color:#6e9fff;text-decoration:none}
+header{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}header b{font-size:18px}header span{color:#8e8ea0}header nav{margin-left:auto}
+#msg{position:sticky;top:0;z-index:1;background:#111217;min-height:22px;padding:2px 0;color:#f2cc60}
+.g{display:grid;gap:8px;margin-bottom:8px}.tiles{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.cards{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+section,.t{background:#181b1f;border:1px solid #2c3235;border-radius:4px;padding:10px}
+.t small,h3{display:block;margin:0 0 6px;font-size:12px;font-weight:600;color:#8e8ea0;text-transform:uppercase}.t div{font-size:26px;font-weight:600}
+.ok{color:#73bf69}.warn{color:#f2cc60}.bad{color:#f2495c}.bar{height:4px;background:#2c3235;margin-top:6px}.bar i{display:block;height:4px;background:#73bf69;width:0}
+button,select,input{font:inherit;background:#22252b;color:#ccccdc;border:1px solid #3a3f45;border-radius:4px;padding:8px}button{cursor:pointer}button:hover{border-color:#6e9fff}button:disabled{opacity:.4}
+.p{background:#3d71d9;border-color:#3d71d9;color:#fff}.row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+label{display:flex;gap:6px;align-items:center;justify-content:space-between}.c{justify-content:flex-start}input[type=number]{width:72px}
+table{border-collapse:collapse;width:100%}td{padding:4px 8px;border-bottom:1px solid #2c3235;text-transform:capitalize}#tt tr:first-child{color:#8e8ea0;font-size:12px}img{max-width:100%;margin-top:6px}summary{cursor:pointer}
+.log{max-height:420px;overflow:auto}.log td{text-transform:none;font-size:12px}[hidden]{display:none!important}.pod{display:inline-block;margin:0 6px 6px 0;padding:5px 10px;border-radius:14px}.pod.on{background:#299c46;color:#fff}.pod.off{background:#fff;color:#111}.pod.risk{background:#e02f44;color:#fff}.pod.unknown{border:1px dashed #777;color:#999}</style>
+<header><b id=name>Car</b><span id=upd></span><nav><a href=/setup>Setup</a></nav></header><div id=msg></div>
+<div class="g tiles">
+<div class="t ev"><small>Battery</small><div id=bat>-</div><div class=bar><i id=batbar></i></div></div>
+<div class="t ev"><small>Electric range</small><div id=range>-</div></div>
+<div class="t fuel"><small>Fuel</small><div id=gas>-</div><div class=bar><i id=gasbar></i></div></div>
+<div class="t fuel"><small>Fuel range</small><div id=gasrange>-</div></div>
+<div class=t><small>Doors</small><div id=lock>-</div></div>
+<div class="t ev"><small>Charging</small><div id=chg>-</div></div><div class=t><small>Climate</small><div id=clim>-</div></div>
+<div class=t><small>Openings &amp; tires</small><div id=open>-</div></div><div class=t><small>Odometer</small><div id=odo>-</div></div></div>
+<div class="g cards">
+<section><h3>Climate</h3><div class=row><label>Temp &deg;F<input id=temp type=number value=72 min=62 max=82></label><label>Minutes<input id=minutes type=number value=10 min=1 max=10></label></div>
+<div class=row><label class=c><input id=air type=checkbox checked>Cabin heat / AC</label><label class=c><input id=defrost type=checkbox>Front defrost</label><label class=c><input id=wheel type=checkbox>Heated wheel</label><label class=c><input id=rear type=checkbox>Rear window + mirrors</label></div>
+<div class=row><label>Driver<select id=fl class=seat></select></label><label>Passenger<select id=fr class=seat></select></label><label>Rear left<select id=rl class=seat></select></label><label>Rear right<select id=rr class=seat></select></label></div>
+<p class=warn id=notice hidden>Over 30 minutes runs as back-to-back 30 minute blocks, with a short gap between them. The manufacturer's app warns about 5 minutes before each block ends. To see the current state, check the manufacturer's app.</p>
+<div class=row><button class=p onclick="start()">Start climate</button><button onclick="go('stop')">Stop climate</button></div></section>
+<section><h3>Dog mode (experimental)</h3>
+<p class=warn>Experimental. Success depends on your car, the manufacturer's servers and your network all staying connected. Check on your pet and this page frequently to make sure nothing has failed. It cannot read the cabin temperature. The manufacturer's app warns about 5 minutes before each run ends, even though dog mode will start another. To see the current state, check the manufacturer's app. Do not rely on it as your pet's only protection.</p>
+<div class=row><label>Temp &deg;F<input id=dtemp type=number value=70 min=62 max=82></label><label>Hours<input id=dhours type=number value=1 min=0.25 max=8 step=0.25></label></div>
+<label class=c><input id=dack type=checkbox> I understand and will check often</label>
+<div class=row><button class=p onclick="dog('dog_start')">Start dog mode</button><button onclick="dog('dog_stop')">Stop dog mode</button></div><div id=dstate>Off</div></section>
+<section><h3>Doors</h3><div class=row><button onclick="go('lock')">Lock</button><button onclick="ask('Unlock the car?','unlock')">Unlock</button></div>
+<div class=ev><h3>Charging</h3><div class=row><button onclick="go('charge_start')">Start charging</button><button onclick="go('charge_stop')">Stop charging</button><label>AC limit<select id=ac class=lim></select></label><label>DC limit<select id=dc class=lim></select></label></div>
+<div class=row><button onclick="ask('Change charge limits?','limits',{ac:v('ac'),dc:v('dc')})">Set limits</button></div></div>
+<h3>Update status</h3><div class=row><button onclick="go('status')">From the server</button><button onclick="ask('Ask the car itself? This wakes it and uses some battery.','refresh')">From car (wakes it)</button></div></section>
+<section><h3>Location</h3><div class=row><button class=p onclick="go('location')">Get location</button><button id=svm onclick="ask('Take a photo with the car cameras?','view',{ack:1})">Surround photo</button><button id=pbtn onclick="openPhotos()">Photo history</button><button onclick="ask('Flash the lights?','lights')">Flash lights</button><button onclick="ask('Sound horn and lights?','horn')">Horn + lights</button></div><div id=loc>No location fetched yet</div></section>
+</div>
+<div class="g cards"><section class=ev><h3>Trips</h3><table id=tt></table></section><section><h3>Command history</h3><div class=log><table id=ah></table></div></section></div>
+<div class=g><section><h3>Issues and alerts</h3><div class=log><table id=is></table></div></section><section id=eqbox><h3>Car equipment</h3><div id=pods></div><small id=asof></small><table id=eq></table></section><section><details open><summary>All vehicle details</summary><table id=st></table></details></section></div>
+<script>
+const $=id=>document.getElementById(id),v=id=>$(id).value
+let info={}
+const post=async b=>(await fetch('/api/car',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})).json()
+const has=x=>x!=null&&x!=='None',on=x=>x==='True'||x==='1'
+function set(id,t,c){$(id).textContent=t;$(id).className=c||''}
+function engine(type){const t=String(type||'').split('.').pop()
+const ev=!t||t==='EV'||t==='PHEV',fuel=t==='ICE'||t==='PHEV'||t==='HEV'
+document.querySelectorAll('.ev').forEach(e=>e.hidden=!ev);document.querySelectorAll('.fuel').forEach(e=>e.hidden=!fuel)}
+function level(id,bar,value){const n=has(value)?+value:null;set(id,n==null?'-':n+'%',n==null?'':n<20?'bad':n<40?'warn':'ok');$(bar).style.width=(n||0)+'%'}
+function show(r){if(!r.fetched)return
+set('name',r.name+' - '+r.model);set('upd','Updated '+r.fetched);engine(r.engine_type)
+level('bat','batbar',r.ev_battery_percentage);level('gas','gasbar',r.fuel_level)
+set('range',has(r.ev_driving_range)?Math.round(r.ev_driving_range)+' mi':'-')
+set('gasrange',has(r.fuel_driving_range)?Math.round(r.fuel_driving_range)+' mi':'-')
+if(has(r.is_locked))set('lock',on(r.is_locked)?'Locked':'Unlocked',on(r.is_locked)?'ok':'bad')
+if(has(r.ev_battery_is_plugged_in))set('chg',on(r.ev_battery_is_charging)?'Charging':+r.ev_battery_is_plugged_in||on(r.ev_battery_is_plugged_in)?'Plugged in':'Unplugged',on(r.ev_battery_is_charging)?'ok':'')
+if(has(r.air_control_is_on))set('clim',on(r.air_control_is_on)?'On':'Off',on(r.air_control_is_on)?'ok':'')
+const o=Object.keys(r).filter(k=>/_is_open$/.test(k)&&on(r[k])).map(k=>k.replace('_is_open','').replace(/_/g,' '));if(on(r.tire_pressure_all_warning_is_on))o.push('tire pressure')
+if(has(r.trunk_is_open))set('open',o.length?o.join(', '):'All good',o.length?'warn':'ok')
+set('odo',has(r.odometer)?Math.round(r.odometer).toLocaleString()+' mi':'-')
+for(const [id,k] of [['ac','ev_charge_limits_ac'],['dc','ev_charge_limits_dc']])if(+r[k])$(id).value=+r[k]
+$('st').textContent='';for(const [k,x] of Object.entries(r)){const tr=$('st').insertRow();tr.insertCell().textContent=k.replace(/_/g,' ');tr.insertCell().textContent=has(x)?x:'-'}}
+function loc(r){if(r.latitude==null)return;const a=document.createElement('a');a.href='https://www.google.com/maps?q='+encodeURIComponent(r.latitude+','+r.longitude);a.target='_blank';a.rel='noreferrer';a.textContent='Open map';$('loc').textContent=r.latitude+', '+r.longitude+' ('+(r.fetched||r.captured)+') ';$('loc').append(a);const m=document.createElement('iframe'),y=+r.latitude,x=+r.longitude;m.src='https://www.openstreetmap.org/export/embed.html?layer=mapnik&marker='+y+'%2C'+x+'&bbox='+[x-.006,y-.004,x+.006,y+.004].join('%2C');m.title='Car location';m.style.cssText='display:block;width:100%;height:320px;border:0;margin-top:6px';$('loc').append(m)}
+function fill(id,head,rows){const t=$(id);t.textContent='';if(!rows.length){t.insertRow().insertCell().textContent='Nothing recorded yet';return}for(const r of [head,...rows]){const tr=t.insertRow();for(const x of r)tr.insertCell().textContent=x}}
+const when=ts=>new Date(ts).toLocaleString([],{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})
+function logs(){post({action:'actions'}).then(d=>fill('ah',['Time','Command','Sent from','Result'],(d.actions||[]).slice(0,100).map(a=>[when(a.ts),(a.action+' '+a.details).trim(),a.source,a.result])))
+post({action:'issues'}).then(d=>fill('is',['Time','From','Issue or code','State'],(d.issues||[]).slice(0,200).map(e=>[when(e.ts),e.source,e.issue,e.state])))}
+async function go(action,o){const bs=document.querySelectorAll('button');bs.forEach(b=>b.disabled=true);set('msg','Working...'+(action=='view'?' a photo can take a minute or two':''))
+try{const r=await post({action,...o});if(r.error)set('msg',r.error);else{set('msg','Done')
+if(action=='location')loc(r);else if(action=='view'){loc(r);openPhotos()}else{show(r);if(action!='status'&&action!='refresh')set('msg','Command sent. Status shown was read before it.')}}}
+catch(e){set('msg','Request failed: '+e.message)}
+const i=await post({action:'info'});if(i.equipment){info.equipment=i.equipment;showEquipment()}bs.forEach(b=>b.disabled=false);logs()}
+function ask(t,a,o){confirm(t)&&go(a,o)}
+function start(){const o={temp:v('temp'),minutes:v('minutes')};for(const k of ['air','defrost','wheel','rear'])o[k]=$(k).checked;for(const k of ['fl','fr','rl','rr'])o[k]=v(k);ask('Remote start? Never in a garage or other enclosed space.'+(o.minutes>30?' This runs in 30 minute blocks and keeps restarting until the time is up. Press Stop climate here to end it.':''),'climate',o)}
+$('minutes').oninput=()=>$('notice').hidden=!($('minutes').value>30)
+function showEquipment(){const eq=info.equipment
+fill('eq',['Feature','Control'],eq?eq.features.filter(r=>r[1]!='Manufacturer app only'):[])
+$('pods').textContent='';for(const [n,s,t] of eq&&eq.pods||[]){const p=document.createElement('span');p.textContent=n+': '+t;p.className='pod '+s;$('pods').append(p)}
+$('asof').textContent=eq&&eq.asof?'Car status as of '+eq.asof:''
+}
+function options(){$('minutes').max=info.max_minutes||10
+const eq=info.equipment
+for(const s of document.querySelectorAll('.seat')){const have=eq&&eq.seats[s.id];s.textContent='';s.parentElement.hidden=!!have&&!have.heat&&!have.cool
+for(const [n,t] of [[0,'Off'],[8,'Heat high'],[7,'Heat med'],[6,'Heat low'],[5,'Cool high'],[4,'Cool med'],[3,'Cool low']])if(n==0||(have?(n>5?have.heat:have.cool):s.id[0]!='r'||info.rear_cooling||n>5))s.add(new Option(t,n))}
+if(eq){$('wheel').parentElement.hidden=!eq.wheel;$('rear').parentElement.hidden=!eq.mirrors&&!eq.rear_window;$('temp').min=eq.temp_min||62;$('temp').max=eq.temp_max||82}
+showEquipment()
+for(const s of document.querySelectorAll('.lim'))if(!s.length)for(let n=50;n<=100;n+=10)s.add(new Option(n+'%',n,n==80,n==80))
+$('svm').hidden=info.brand==='kia';$('eqbox').hidden=info.brand==='kia';engine(info.engine)}
+function showDog(d){if(d.error){$('dstate').textContent=d.error;return}set('dstate',d.active?d.kind+' RUNNING until '+when(d.ends)+': '+d.message:'Off'+(d.last?'. Last: '+d.last:''),d.active?'warn':'')}
+async function dog(action){showDog(await post({action,temp:v('dtemp'),hours:v('dhours'),ack:$('dack').checked}));logs()}
+post({action:'dog_state'}).then(showDog);setInterval(()=>post({action:'dog_state'}).then(showDog),30000)
+post({action:'info'}).then(i=>{info=i;options();post({action:'last'}).then(show)})
+post({action:'last_location'}).then(loc);logs();setInterval(logs,60000)
+post({action:'history'}).then(d=>{const t=d.trips||[],tt=$('tt');if(!t.length){tt.textContent='No trips saved yet';return}for(const r of [null,...t.slice(0,12)]){const tr=tt.insertRow();for(const k of Object.keys(t[0]))tr.insertCell().textContent=r?r[k]:k}})
+/*photos*/
+const VIEWNAMES=['Front','Rear','Left','Right','Overhead'];
+// the car sends one wide strip: front, rear, left, right, overhead
+function crops(r){return new Promise(done=>{const img=new Image();img.onload=()=>{const s=r.sizes||[];const widths=s.length>4?[s[2],s[2],s[2],s[2],s[4]]:[img.width];let x=0;
+done(widths.map((w,n)=>{const c=document.createElement('canvas');c.width=w;c.height=img.height;c.getContext('2d').drawImage(img,x,0,w,img.height,0,0,w,img.height);x+=w;c.title=widths.length>1?VIEWNAMES[n]:'All cameras';return c}))};img.src='data:image/jpeg;base64,'+r.image})}
+function el(tag,text,css,click){const e=document.createElement(tag);if(text)e.textContent=text;if(css)e.style.cssText=css;if(click)e.onclick=click;return e}
+function closePhotos(){for(const id of ['pback','pbox']){const e=$(id);if(e)e.remove()}}
+// The page can sit in a very tall Grafana frame, so the popup opens beside the button, not mid-frame.
+async function openPhotos(){closePhotos();const h=Math.min(700,window.innerHeight-16),at=$('pbtn').getBoundingClientRect().top+window.scrollY;
+const top=Math.max(8,Math.min(at-h/2,document.documentElement.scrollHeight-h-8));
+const back=el('div','','position:fixed;inset:0;background:#000b;z-index:5',closePhotos);back.id='pback';
+const box=el('div','','position:absolute;z-index:6;left:8px;right:8px;margin:auto;max-width:1000px;overflow:auto;background:#181b1f;border:1px solid #3a3f45;border-radius:6px;padding:0 12px 12px');box.id='pbox';box.style.top=top+'px';box.style.height=h+'px';
+document.body.append(back,box);showRuns(box,0)}
+function bar(title,button){const b=el('div','','position:sticky;top:0;background:#181b1f;display:flex;justify-content:space-between;align-items:center;padding:10px 0');b.append(el('b',title),button);return b}
+async function showRuns(box,scroll){box.textContent='';box.append(bar('Photo history',el('button','Close','',closePhotos)));const list=el('div','Loading...');box.append(list);
+const runs=(await post({action:'photos'})).photos||[];list.textContent=runs.length?'':'No photos yet';let shown=0;
+const more=el('button','Show older','',async()=>{more.disabled=true;await add();more.disabled=false});
+async function add(){for(const p of runs.slice(shown,shown+=5)){const run=el('div','','border-top:1px solid #2c3235;padding:8px 0'),head=el('p',p.captured.slice(0,19)+' ','margin:0 0 6px'),grid=el('div','','display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))');
+if(p.latitude!=null){const a=el('a','Map');a.href='https://www.google.com/maps?q='+encodeURIComponent(p.latitude+','+p.longitude);a.target='_blank';a.rel='noreferrer';head.append(a)}
+head.append(el('button','Delete','float:right;padding:2px 8px',async()=>{if(!confirm('Delete this photo? This cannot be undone.'))return;await post({action:'photo_delete',id:p.id});showRuns(box,box.scrollTop)}));
+run.append(head,grid);list.append(run);
+const views=await crops(await post({action:'photo',id:p.id}));
+for(const c of views){const t=el('figure','','margin:0;cursor:pointer',()=>fullSize(box,c,p));c.style.width='100%';t.append(c,el('figcaption',c.title,'font-size:12px;color:#8e8ea0'));grid.append(t)}}
+if(shown<runs.length)list.append(more);else more.remove()}
+await add();box.scrollTop=scroll}
+function fullSize(box,view,p){const scroll=box.scrollTop,c=el('canvas','','width:100%;max-width:'+view.width+'px;display:block;margin:auto;cursor:zoom-in');c.width=view.width;c.height=view.height;c.getContext('2d').drawImage(view,0,0);
+c.onclick=()=>{const full=c.style.maxWidth=='none';c.style.maxWidth=full?view.width+'px':'none';c.style.width=full?'100%':view.width+'px'};
+const wrap=el('div','','overflow:auto');wrap.append(c);box.textContent='';box.append(bar(view.title+', '+p.captured.slice(0,19),el('button','Back','',()=>showRuns(box,scroll))),wrap);box.scrollTop=0}
+/*end photos*/
+</script>

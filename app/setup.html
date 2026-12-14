@@ -1,0 +1,55 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Setup</title>
+<style>*{box-sizing:border-box}body{font:14px system-ui;background:#111217;color:#ccccdc;max-width:520px;margin:auto;padding:12px}a{color:#6e9fff;text-decoration:none}
+section{background:#181b1f;border:1px solid #2c3235;border-radius:4px;padding:10px;margin:10px 0}h3{margin:0 0 6px;font-size:12px;font-weight:600;color:#8e8ea0;text-transform:uppercase}p{margin:8px 0 4px}label{display:block;margin:8px 0}
+input:not([type=checkbox]),select,button{display:block;width:100%;height:38px;font:inherit;background:#22252b;color:#ccccdc;border:1px solid #3a3f45;border-radius:4px;padding:0 8px;margin:6px 0}
+button{cursor:pointer}button:hover{border-color:#6e9fff}.note{border-left:3px solid #f2cc60;padding:6px 10px;color:#f2cc60}#out,#msg{color:#f2cc60;position:sticky;bottom:0;background:#111217;min-height:20px;margin:0;padding:2px 0;font-family:inherit;white-space:pre-wrap}#out:empty,#msg:empty{min-height:0;padding:0}</style>
+<p><a href=/car>Back to the car page</a></p><section><h3>Account (USA)</h3>
+<form id=f>
+<label>Brand<select name=brand><option value=hyundai>Hyundai</option><option value=kia>Kia</option><option value=genesis>Genesis</option></select></label>
+<label>Email<input name=user type=email autocomplete=username></label>
+<label>Password<input name=password type=password autocomplete=current-password placeholder="Leave blank to keep the saved one"></label>
+<label>4-digit PIN (required for Hyundai and Genesis)<input name=pin type=password inputmode=numeric maxlength=4 placeholder="Leave blank to keep the saved one"></label>
+<label>Vehicle name or VIN (only if the account has more than one)<input name=vehicle></label>
+<label><input name=rear_cooling type=checkbox> My rear seats have cooling</label>
+<label><input name=override_limit type=checkbox> Allow climate runs longer than 10 minutes (30 per start, up to 240 in blocks)</label>
+<p class=note>The override has not been tested on gas vehicles. Any issues that result from turning it on are the user's responsibility. The car or the manufacturer may still stop sooner. Over 30 minutes, the car is restarted in blocks until the time is up. Never remote start in a garage or other enclosed space: exhaust can kill.</p>
+<p class=note>Gas and hybrid vehicle support has not been verified on a real vehicle.</p>
+<button>Save</button></form>
+</section>
+<div id=otp hidden><section><h3>Kia sign-in code</h3><p>Save first. Kia may ask for a one-time code the first time.</p>
+<button onclick="send({send:'EMAIL'})">Email me a code</button> <button onclick="send({send:'SMS'})">Text me a code</button>
+<label>Code<input id=code inputmode=numeric autocomplete=one-time-code></label><button onclick="send({code:document.getElementById('code').value})">Verify</button></section></div>
+<section><h3>Trip history</h3>
+<p>Only the last few trips can be fetched, so they are saved on a schedule. Trips from before you installed this cannot be fetched.</p>
+<label>Check for new trips<select id=triphours><option value=0>Off</option><option value=1>Every hour</option><option value=2>Every 2 hours</option><option value=3>Every 3 hours</option><option value=4>Every 4 hours</option><option value=6>Every 6 hours</option><option value=12>Every 12 hours</option><option value=24>Once a day</option></select></label>
+<p class=note>More frequent checks use more of the manufacturer's daily request limit.</p>
+<button onclick="send({trip_hours:el('triphours').value})">Save trip schedule</button>
+</section>
+<section><h3>Photos</h3>
+<label>Keep surround photos<select id=photodays><option value=0>Until I delete them</option><option value=7>7 days</option><option value=30>30 days</option><option value=90>90 days</option><option value=180>180 days</option><option value=365>1 year</option></select></label>
+<button onclick="const d=el('photodays').value;if(d=='0'||confirm('Photos older than '+d+' days are deleted now and cannot be recovered.'))send({photo_days:d})">Save photo setting</button>
+</section>
+<section><h3>Phone alerts (needed for dog mode)</h3>
+<p>Install the free <a href=https://ntfy.sh target=_blank rel=noreferrer>ntfy</a> app, subscribe to your topic, and allow urgent notifications. Anyone who knows the topic can read the alerts, so keep it private.</p>
+<label>Server<input id=server placeholder=https://ntfy.sh></label>
+<label>Topic (leave blank for a random one)<input id=topic type=password autocomplete=off></label><button type=button onclick="const t=el('topic');t.type=t.type=='password'?'text':'password';this.textContent=t.type=='password'?'Reveal topic':'Hide topic'">Reveal topic</button>
+<label>Heartbeat address (optional, recommended)<input id=heartbeat></label>
+<p class=note>If this computer loses power or internet it cannot warn you. A heartbeat monitoring service that alerts you when the pings stop covers that case.</p>
+<button onclick="saveAlerts()">Save alert settings</button> <button onclick="send({test_alert:1})">Send test alert</button>
+</section>
+<section id=signin hidden><h3>Sign-in security</h3><p>Two-step sign-in is always on for outside access.</p><a href=/security>Move to a new authenticator</a></section>
+<p id=msg></p>
+<script>
+const f=document.getElementById('f'),msg=document.getElementById('msg'),otp=document.getElementById('otp')
+async function send(body){msg.textContent='Working...';try{const r=await (await fetch('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();msg.textContent=r.error||r.ok}catch(e){msg.textContent='Request failed: '+e.message}}
+const kia=()=>otp.hidden=f.brand.value!=='kia'
+f.brand.onchange=kia
+const el=id=>document.getElementById(id),alerts=a=>{for(const k of ['server','topic','heartbeat'])el(k).value=a[k]||''}
+const saveAlerts=()=>send({alerts:1,server:el('server').value,topic:el('topic').value,heartbeat:el('heartbeat').value}).then(()=>fetch('/api/alerts').then(r=>r.json()).then(alerts))
+fetch('/api/alerts').then(r=>r.json()).then(alerts)
+fetch('/api/mfa').then(r=>r.json()).then(m=>el('signin').hidden=!m.enabled)
+fetch('/api/photo_keep').then(r=>r.json()).then(p=>el('photodays').value=p.days)
+fetch('/api/trip_check').then(r=>r.json()).then(t=>el('triphours').value=t.hours)
+f.onsubmit=e=>{e.preventDefault();const b=Object.fromEntries(new FormData(f));b.rear_cooling=f.rear_cooling.checked;b.override_limit=f.override_limit.checked;send(b).then(kia)}
+fetch('/api/setup').then(r=>r.json()).then(c=>{for(const k of ['brand','user','vehicle'])if(c[k])f[k].value=c[k];f.rear_cooling.checked=!!c.rear_cooling;f.override_limit.checked=!!c.override_limit;kia()})
+</script>

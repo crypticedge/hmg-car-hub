@@ -1,0 +1,16 @@
+[Unit]
+Description=hmg-car-hub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=carhub
+WorkingDirectory=/opt/hmg-car-hub/app
+Environment=DATA_DIR=/var/lib/car-hub
+Environment=GRAFANA_URL=http://localhost:3000
+Environment=TZ=America/New_York
+ExecStart=/opt/hmg-car-hub/.venv/bin/python -u server.py
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

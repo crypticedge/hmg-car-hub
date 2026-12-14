@@ -1,0 +1,15 @@
+# The car service on its own, for use with a Grafana you already run (or with none).
+# For a bundled Grafana add docker-compose.grafana.yml (see README).
+services:
+  hub:
+    build: ./app
+    restart: unless-stopped
+    # 8083 is the read-only trip data for Grafana. It has no sign-in, so it stays on this machine
+    # unless you set FEED_BIND to an address your Grafana can reach.
+    ports: ["8082:8082", "${FEED_BIND:-127.0.0.1}:8083:8083"]
+    volumes: ["data:/data"]
+    environment:
+      TZ: ${TZ:-America/New_York}
+      HUB_PASSWORD: ${HUB_PASSWORD:-}
+      GRAFANA_URL: ${GRAFANA_URL:-}
+volumes: {data: {}}

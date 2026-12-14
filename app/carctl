@@ -1,0 +1,25 @@
+#!/bin/sh
+use(){ echo "usage: carctl last|status|refresh|location|last_location|start [tempF] [minutes] [defrost=1 wheel=1 rear=1 air=0 fl= fr= rl= rr=]|stop|lock|unlock|horn|lights|charge_start|charge_stop|limits AC DC|view|history|trips|actions|issues (seats: 0 off, 3-5 cool, 6-8 heat)"; exit 2; }
+num(){ case "$1" in ''|*[!0-9]*) use;; esac; }
+a=$1; [ $# -gt 0 ] && shift
+x=
+case $a in
+start) a=climate; t=72; m=10
+  case ${1:-x} in *=*|x) ;; *) t=$1; shift;; esac
+  case ${1:-x} in *=*|x) ;; *) m=$1; shift;; esac
+  num "$t"; num "$m"; x=",\"temp\":$t,\"minutes\":$m"
+  for kv; do k=${kv%%=*}; n=${kv#*=}; case $k in defrost|wheel|rear|air|fl|fr|rl|rr) ;; *) use;; esac; num "$n"; x="$x,\"$k\":$n"; done;;
+limits) num "$1"; num "$2"; x=",\"ac\":$1,\"dc\":$2";;
+view) x=',"ack":1,"noimage":1';;
+last|last_location|status|refresh|location|stop|lock|unlock|horn|lights|charge_start|charge_stop|history|trips|actions|issues) ;;
+*) use;;
+esac
+# with HTTPS + MFA on, local commands identify themselves with the proxy secret (without Docker it is in this file)
+[ -n "${PROXY_SECRET:-}" ] || [ ! -r /etc/car-hub/https.env ] || PROXY_SECRET=$(sed -n 's/^PROXY_SECRET=//p' /etc/car-hub/https.env)
+if [ -n "${PROXY_SECRET:-}" ]; then
+    set -- -H "X-Proxy-Secret: $PROXY_SECRET" -H 'Remote-User: command-line'
+else
+    pw=${HUB_PASSWORD:-$(cat "${DATA_DIR:-/data}/pass")}
+    set -- -u "admin:$pw"
+fi
+curl -s -m 280 "$@" -H 'Content-Type: application/json' -d "{\"action\":\"$a\"$x}" "http://localhost:${PORT:-8082}/api/car"; echo

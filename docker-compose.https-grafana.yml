@@ -1,0 +1,17 @@
+# Add after docker-compose.grafana.yml and docker-compose.https.yml: puts the bundled Grafana behind the same sign-in.
+services:
+  hub:
+    environment:
+      GRAFANA_PUBLIC_URL: https://${CAR_HOST}:3000
+  grafana:
+    ports: !reset []
+    environment:
+      GF_SERVER_ROOT_URL: https://${CAR_HOST}:3000
+      GF_SECURITY_COOKIE_SECURE: "true"
+      # signed in by Authelia; no second Grafana login
+      GF_AUTH_PROXY_ENABLED: "true"
+      GF_AUTH_PROXY_HEADER_NAME: X-Webauth-User
+      GF_AUTH_PROXY_AUTO_SIGN_UP: "false"
+  caddy:
+    ports: ["3000:3000"]
+    volumes: ["./deploy/grafana.caddy:/etc/caddy/extra/grafana.caddy:ro"]

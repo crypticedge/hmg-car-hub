@@ -1,0 +1,27 @@
+# The only way in from outside: HTTPS, then Authelia (password + second factor), then the app.
+# A public name gets a trusted certificate (ports 80 and 443 must reach Caddy); a name ending in
+# .local, .internal or .home.arpa gets one from Caddy's own local authority.
+{$CAR_HOST} {
+	route {
+		header Strict-Transport-Security "max-age=31536000"
+		# visitors may never name themselves: these headers only come from us
+		request_header -Remote-User
+		request_header -X-Proxy-Secret
+		# the second factor can be moved to a new device, never removed
+		@remove {
+			method DELETE
+			path /authelia/api/secondfactor/*
+		}
+		respond @remove "Two-step sign-in cannot be removed" 403
+		reverse_proxy /authelia* {$AUTH_UPSTREAM:authelia:9091}
+		forward_auth {$AUTH_UPSTREAM:authelia:9091} {
+			uri /authelia/api/authz/forward-auth
+			copy_headers Remote-User
+		}
+		reverse_proxy {$HUB_UPSTREAM:hub:8082} {
+			header_up X-Proxy-Secret {$PROXY_SECRET}
+		}
+	}
+}
+
+import {$CADDY_EXTRA:/etc/caddy/extra}/*.caddy

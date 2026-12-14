@@ -1,0 +1,20 @@
+# Optional: a Grafana and Prometheus of its own, for people who do not have them.
+services:
+  hub:
+    environment:
+      GRAFANA_URL: http://grafana:3000
+  grafana:
+    image: grafana/grafana:latest
+    restart: unless-stopped
+    ports: ["3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set it in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_PANELS_DISABLE_SANITIZE_HTML: "true"
+      GF_PLUGINS_PREINSTALL_SYNC: yesoreyeram-infinity-datasource
+    volumes: ["./grafana/provisioning:/etc/grafana/provisioning:ro", "./grafana/dashboards:/dash:ro", "graf:/var/lib/grafana"]
+  prometheus:
+    image: prom/prometheus:latest
+    restart: unless-stopped
+    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro", "prom:/prometheus"]
+volumes: {graf: {}, prom: {}}
