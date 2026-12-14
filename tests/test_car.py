@@ -3,7 +3,7 @@ import base64, json, os, subprocess, sys, tempfile, threading, time, types, unit
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'app'))
 os.environ['DATA_DIR'] = tempfile.mkdtemp()
-import car, server
+import car, markets, server
 from hyundai_kia_connect_api.const import ENGINE_TYPES
 
 
@@ -56,6 +56,22 @@ class Tests(unittest.TestCase):
         for brand, cls in (('hyundai', 'HyundaiBlueLinkApiUSA'), ('genesis', 'HyundaiBlueLinkApiUSA'), ('kia', 'KiaUvoApiUSA')):
             setup(brand=brand)
             self.assertEqual(type(car.build_manager().api).__name__, cls)
+
+    def test_markets(self):
+        for name, m in markets.MARKETS.items():
+            for brand in m['brands']:
+                setup(market=name, brand=brand)
+                self.assertTrue(car.build_manager().api)
+                temp = car.climate_options({}).set_temp
+                self.assertEqual(temp, m['default'])
+                self.assertEqual(car.climate_options({'temp': 99}).set_temp, int(m['max']) if m['step'] == 1 else m['max'])
+        setup(market='europe')
+        self.assertEqual(car.climate_options({'temp': '21.3'}).set_temp, 21.5)
+        self.assertRaises(ValueError, setup, market='nz', brand='hyundai')
+        self.assertRaises(ValueError, setup, market='mars')
+        self.assertRaises(ValueError, setup, market='canada', brand='kia', pin='')
+        setup(market='canada')
+        self.assertFalse(car.info()['us_bluelink'])
 
     def test_commands_on_gas_and_electric(self):
         for engine in ENGINE_TYPES:

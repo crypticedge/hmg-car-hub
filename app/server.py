@@ -3,7 +3,8 @@ import base64, datetime, hmac, ipaddress, json, os, re, secrets, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-import car, dogmode, notify, photos, security, tripcheck
+import car
+import dogmode, markets, notify, photos, security, tripcheck
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GRAFANA_URL = os.environ.get('GRAFANA_URL', '').rstrip('/')
@@ -148,6 +149,7 @@ class Web(BaseHTTPRequestHandler):
             c = car.config()
             c.pop('password', None)
             c.pop('pin', None)
+            c['markets'] = markets.MARKETS
             self.reply(200, json.dumps(c))
         else:
             self.reply(404, '{}')
@@ -269,7 +271,7 @@ def main():
     feed = ThreadingHTTPServer((os.environ.get('FEED_HOST', '127.0.0.1'), int(os.environ.get('FEED_PORT', 8083))), Feed)
     threading.Thread(target=feed.serve_forever, daemon=True).start()
     dogmode.resume()
-    tripcheck.start(car.DATA, lambda: car.run('trips', {}))
+    tripcheck.start(car.DATA, car.scheduled_trips)
     ThreadingHTTPServer((os.environ.get('HOST', ''), int(os.environ.get('PORT', 8082))), Web).serve_forever()
 
 

@@ -3,12 +3,14 @@
 section{background:#181b1f;border:1px solid #2c3235;border-radius:4px;padding:10px;margin:10px 0}h3{margin:0 0 6px;font-size:12px;font-weight:600;color:#8e8ea0;text-transform:uppercase}p{margin:8px 0 4px}label{display:block;margin:8px 0}
 input:not([type=checkbox]),select,button{display:block;width:100%;height:38px;font:inherit;background:#22252b;color:#ccccdc;border:1px solid #3a3f45;border-radius:4px;padding:0 8px;margin:6px 0}
 button{cursor:pointer}button:hover{border-color:#6e9fff}.note{border-left:3px solid #f2cc60;padding:6px 10px;color:#f2cc60}#out,#msg{color:#f2cc60;position:sticky;bottom:0;background:#111217;min-height:20px;margin:0;padding:2px 0;font-family:inherit;white-space:pre-wrap}#out:empty,#msg:empty{min-height:0;padding:0}</style>
-<p><a href=/car>Back to the car page</a></p><section><h3>Account (USA)</h3>
+<p><a href=/car>Back to the car page</a></p><section><h3>Account</h3>
 <form id=f>
+<label>Market<select name=market></select></label>
+<p class=note id=unverified hidden>Support outside the United States has not been validated. It was built from public information about the manufacturers' APIs and has not been tried with a real account or car.</p>
 <label>Brand<select name=brand><option value=hyundai>Hyundai</option><option value=kia>Kia</option><option value=genesis>Genesis</option></select></label>
 <label>Email<input name=user type=email autocomplete=username></label>
 <label>Password<input name=password type=password autocomplete=current-password placeholder="Leave blank to keep the saved one"></label>
-<label>4-digit PIN (required for Hyundai and Genesis)<input name=pin type=password inputmode=numeric maxlength=4 placeholder="Leave blank to keep the saved one"></label>
+<label>4-digit PIN (required, except for Kia in the USA)<input name=pin type=password inputmode=numeric maxlength=4 placeholder="Leave blank to keep the saved one"></label>
 <label>Vehicle name or VIN (only if the account has more than one)<input name=vehicle></label>
 <label><input name=rear_cooling type=checkbox> My rear seats have cooling</label>
 <label><input name=override_limit type=checkbox> Allow climate runs longer than 10 minutes (30 per start, up to 240 in blocks)</label>
@@ -16,7 +18,7 @@ button{cursor:pointer}button:hover{border-color:#6e9fff}.note{border-left:3px so
 <p class=note>Gas and hybrid vehicle support has not been verified on a real vehicle.</p>
 <button>Save</button></form>
 </section>
-<div id=otp hidden><section><h3>Kia sign-in code</h3><p>Save first. Kia may ask for a one-time code the first time.</p>
+<div id=otp hidden><section><h3>Sign-in code</h3><p>Save first. You may be asked for a one-time code the first time.</p>
 <button onclick="send({send:'EMAIL'})">Email me a code</button> <button onclick="send({send:'SMS'})">Text me a code</button>
 <label>Code<input id=code inputmode=numeric autocomplete=one-time-code></label><button onclick="send({code:document.getElementById('code').value})">Verify</button></section></div>
 <section><h3>Trip history</h3>
@@ -42,8 +44,14 @@ button{cursor:pointer}button:hover{border-color:#6e9fff}.note{border-left:3px so
 <script>
 const f=document.getElementById('f'),msg=document.getElementById('msg'),otp=document.getElementById('otp')
 async function send(body){msg.textContent='Working...';try{const r=await (await fetch('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();msg.textContent=r.error||r.ok}catch(e){msg.textContent='Request failed: '+e.message}}
-const kia=()=>otp.hidden=f.brand.value!=='kia'
-f.brand.onchange=kia
+let markets={}
+// show only the brands each market has, and the code box where one can be asked for
+function kia(){const m=f.market.value||'usa',have=(markets[m]||{}).brands||['hyundai','kia','genesis']
+for(const o of f.brand.options)o.hidden=o.disabled=!have.includes(o.value)
+if(!have.includes(f.brand.value))f.brand.value=have[0]
+document.getElementById('unverified').hidden=m==='usa'
+otp.hidden=!(m==='canada'||m==='usa'&&f.brand.value==='kia')}
+f.brand.onchange=f.market.onchange=kia
 const el=id=>document.getElementById(id),alerts=a=>{for(const k of ['server','topic','heartbeat'])el(k).value=a[k]||''}
 const saveAlerts=()=>send({alerts:1,server:el('server').value,topic:el('topic').value,heartbeat:el('heartbeat').value}).then(()=>fetch('/api/alerts').then(r=>r.json()).then(alerts))
 fetch('/api/alerts').then(r=>r.json()).then(alerts)
@@ -51,5 +59,6 @@ fetch('/api/mfa').then(r=>r.json()).then(m=>el('signin').hidden=!m.enabled)
 fetch('/api/photo_keep').then(r=>r.json()).then(p=>el('photodays').value=p.days)
 fetch('/api/trip_check').then(r=>r.json()).then(t=>el('triphours').value=t.hours)
 f.onsubmit=e=>{e.preventDefault();const b=Object.fromEntries(new FormData(f));b.rear_cooling=f.rear_cooling.checked;b.override_limit=f.override_limit.checked;send(b).then(kia)}
-fetch('/api/setup').then(r=>r.json()).then(c=>{for(const k of ['brand','user','vehicle'])if(c[k])f[k].value=c[k];f.rear_cooling.checked=!!c.rear_cooling;f.override_limit.checked=!!c.override_limit;kia()})
+fetch('/api/setup').then(r=>r.json()).then(c=>{markets=c.markets;for(const [k,m] of Object.entries(markets))f.market.add(new Option(m.name,k));f.market.value=c.market||'usa'
+for(const k of ['brand','user','vehicle'])if(c[k])f[k].value=c[k];f.rear_cooling.checked=!!c.rear_cooling;f.override_limit.checked=!!c.override_limit;kia()})
 </script>

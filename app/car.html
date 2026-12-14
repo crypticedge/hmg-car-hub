@@ -21,14 +21,14 @@ table{border-collapse:collapse;width:100%}td{padding:4px 8px;border-bottom:1px s
 <div class="t ev"><small>Charging</small><div id=chg>-</div></div><div class=t><small>Climate</small><div id=clim>-</div></div>
 <div class=t><small>Openings &amp; tires</small><div id=open>-</div></div><div class=t><small>Odometer</small><div id=odo>-</div></div></div>
 <div class="g cards">
-<section><h3>Climate</h3><div class=row><label>Temp &deg;F<input id=temp type=number value=72 min=62 max=82></label><label>Minutes<input id=minutes type=number value=10 min=1 max=10></label></div>
+<section><h3>Climate</h3><div class=row><label><span class=tu>Temp &deg;F</span><input id=temp type=number value=72 min=62 max=82></label><label>Minutes<input id=minutes type=number value=10 min=1 max=10></label></div>
 <div class=row><label class=c><input id=air type=checkbox checked>Cabin heat / AC</label><label class=c><input id=defrost type=checkbox>Front defrost</label><label class=c><input id=wheel type=checkbox>Heated wheel</label><label class=c><input id=rear type=checkbox>Rear window + mirrors</label></div>
 <div class=row><label>Driver<select id=fl class=seat></select></label><label>Passenger<select id=fr class=seat></select></label><label>Rear left<select id=rl class=seat></select></label><label>Rear right<select id=rr class=seat></select></label></div>
 <p class=warn id=notice hidden>Over 30 minutes runs as back-to-back 30 minute blocks, with a short gap between them. The manufacturer's app warns about 5 minutes before each block ends. To see the current state, check the manufacturer's app.</p>
 <div class=row><button class=p onclick="start()">Start climate</button><button onclick="go('stop')">Stop climate</button></div></section>
 <section><h3>Dog mode (experimental)</h3>
 <p class=warn>Experimental. Success depends on your car, the manufacturer's servers and your network all staying connected. Check on your pet and this page frequently to make sure nothing has failed. It cannot read the cabin temperature. The manufacturer's app warns about 5 minutes before each run ends, even though dog mode will start another. To see the current state, check the manufacturer's app. Do not rely on it as your pet's only protection.</p>
-<div class=row><label>Temp &deg;F<input id=dtemp type=number value=70 min=62 max=82></label><label>Hours<input id=dhours type=number value=1 min=0.25 max=8 step=0.25></label></div>
+<div class=row><label><span class=tu>Temp &deg;F</span><input id=dtemp type=number value=70 min=62 max=82></label><label>Hours<input id=dhours type=number value=1 min=0.25 max=8 step=0.25></label></div>
 <label class=c><input id=dack type=checkbox> I understand and will check often</label>
 <div class=row><button class=p onclick="dog('dog_start')">Start dog mode</button><button onclick="dog('dog_stop')">Stop dog mode</button></div><div id=dstate>Off</div></section>
 <section><h3>Doors</h3><div class=row><button onclick="go('lock')">Lock</button><button onclick="ask('Unlock the car?','unlock')">Unlock</button></div>
@@ -44,6 +44,7 @@ const $=id=>document.getElementById(id),v=id=>$(id).value
 let info={}
 const post=async b=>(await fetch('/api/car',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})).json()
 const has=x=>x!=null&&x!=='None',on=x=>x==='True'||x==='1'
+const unit=u=>has(u)?u:'mi'
 function set(id,t,c){$(id).textContent=t;$(id).className=c||''}
 function engine(type){const t=String(type||'').split('.').pop()
 const ev=!t||t==='EV'||t==='PHEV',fuel=t==='ICE'||t==='PHEV'||t==='HEV'
@@ -52,14 +53,14 @@ function level(id,bar,value){const n=has(value)?+value:null;set(id,n==null?'-':n
 function show(r){if(!r.fetched)return
 set('name',r.name+' - '+r.model);set('upd','Updated '+r.fetched);engine(r.engine_type)
 level('bat','batbar',r.ev_battery_percentage);level('gas','gasbar',r.fuel_level)
-set('range',has(r.ev_driving_range)?Math.round(r.ev_driving_range)+' mi':'-')
-set('gasrange',has(r.fuel_driving_range)?Math.round(r.fuel_driving_range)+' mi':'-')
+set('range',has(r.ev_driving_range)?Math.round(r.ev_driving_range)+' '+unit(r.ev_driving_range_unit):'-')
+set('gasrange',has(r.fuel_driving_range)?Math.round(r.fuel_driving_range)+' '+unit(r.fuel_driving_range_unit):'-')
 if(has(r.is_locked))set('lock',on(r.is_locked)?'Locked':'Unlocked',on(r.is_locked)?'ok':'bad')
 if(has(r.ev_battery_is_plugged_in))set('chg',on(r.ev_battery_is_charging)?'Charging':+r.ev_battery_is_plugged_in||on(r.ev_battery_is_plugged_in)?'Plugged in':'Unplugged',on(r.ev_battery_is_charging)?'ok':'')
 if(has(r.air_control_is_on))set('clim',on(r.air_control_is_on)?'On':'Off',on(r.air_control_is_on)?'ok':'')
 const o=Object.keys(r).filter(k=>/_is_open$/.test(k)&&on(r[k])).map(k=>k.replace('_is_open','').replace(/_/g,' '));if(on(r.tire_pressure_all_warning_is_on))o.push('tire pressure')
 if(has(r.trunk_is_open))set('open',o.length?o.join(', '):'All good',o.length?'warn':'ok')
-set('odo',has(r.odometer)?Math.round(r.odometer).toLocaleString()+' mi':'-')
+set('odo',has(r.odometer)?Math.round(r.odometer).toLocaleString()+' '+unit(r.odometer_unit):'-')
 for(const [id,k] of [['ac','ev_charge_limits_ac'],['dc','ev_charge_limits_dc']])if(+r[k])$(id).value=+r[k]
 $('st').textContent='';for(const [k,x] of Object.entries(r)){const tr=$('st').insertRow();tr.insertCell().textContent=k.replace(/_/g,' ');tr.insertCell().textContent=has(x)?x:'-'}}
 function loc(r){if(r.latitude==null)return;const a=document.createElement('a');a.href='https://www.google.com/maps?q='+encodeURIComponent(r.latitude+','+r.longitude);a.target='_blank';a.rel='noreferrer';a.textContent='Open map';$('loc').textContent=r.latitude+', '+r.longitude+' ('+(r.fetched||r.captured)+') ';$('loc').append(a);const m=document.createElement('iframe'),y=+r.latitude,x=+r.longitude;m.src='https://www.openstreetmap.org/export/embed.html?layer=mapnik&marker='+y+'%2C'+x+'&bbox='+[x-.006,y-.004,x+.006,y+.004].join('%2C');m.title='Car location';m.style.cssText='display:block;width:100%;height:320px;border:0;margin-top:6px';$('loc').append(m)}
@@ -81,13 +82,16 @@ $('pods').textContent='';for(const [n,s,t] of eq&&eq.pods||[]){const p=document.
 $('asof').textContent=eq&&eq.asof?'Car status as of '+eq.asof:''
 }
 function options(){$('minutes').max=info.max_minutes||10
+const t=info.temp
+if(t){for(const e of document.querySelectorAll('.tu'))e.textContent='Temp \u00b0'+t.unit
+for(const id of ['temp','dtemp']){const e=$(id);e.min=t.min;e.max=t.max;e.step=t.step;e.value=t.default}}
 const eq=info.equipment
 for(const s of document.querySelectorAll('.seat')){const have=eq&&eq.seats[s.id];s.textContent='';s.parentElement.hidden=!!have&&!have.heat&&!have.cool
 for(const [n,t] of [[0,'Off'],[8,'Heat high'],[7,'Heat med'],[6,'Heat low'],[5,'Cool high'],[4,'Cool med'],[3,'Cool low']])if(n==0||(have?(n>5?have.heat:have.cool):s.id[0]!='r'||info.rear_cooling||n>5))s.add(new Option(t,n))}
-if(eq){$('wheel').parentElement.hidden=!eq.wheel;$('rear').parentElement.hidden=!eq.mirrors&&!eq.rear_window;$('temp').min=eq.temp_min||62;$('temp').max=eq.temp_max||82}
+if(eq){$('wheel').parentElement.hidden=!eq.wheel;$('rear').parentElement.hidden=!eq.mirrors&&!eq.rear_window;if(eq.temp_min)$('temp').min=eq.temp_min;if(eq.temp_max)$('temp').max=eq.temp_max}
 showEquipment()
 for(const s of document.querySelectorAll('.lim'))if(!s.length)for(let n=50;n<=100;n+=10)s.add(new Option(n+'%',n,n==80,n==80))
-$('svm').hidden=info.brand==='kia';$('eqbox').hidden=info.brand==='kia';engine(info.engine)}
+$('svm').hidden=info.us_bluelink===false;$('eqbox').hidden=info.us_bluelink===false;engine(info.engine)}
 function showDog(d){if(d.error){$('dstate').textContent=d.error;return}set('dstate',d.active?d.kind+' RUNNING until '+when(d.ends)+': '+d.message:'Off'+(d.last?'. Last: '+d.last:''),d.active?'warn':'')}
 async function dog(action){showDog(await post({action,temp:v('dtemp'),hours:v('dhours'),ack:$('dack').checked}));logs()}
 post({action:'dog_state'}).then(showDog);setInterval(()=>post({action:'dog_state'}).then(showDog),30000)

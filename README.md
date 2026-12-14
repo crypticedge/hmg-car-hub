@@ -1,6 +1,6 @@
 # hmg-car-hub
 
-A small self-hosted page and Grafana dashboards for Hyundai, Kia and Genesis vehicles in the USA,
+A small self-hosted page and Grafana dashboards for Hyundai, Kia and Genesis vehicles,
 built on [hyundai_kia_connect_api](https://github.com/Hyundai-Kia-Connect/hyundai_kia_connect_api).
 Not affiliated with Hyundai, Kia or Genesis. Use at your own risk.
 
@@ -9,12 +9,30 @@ Not affiliated with Hyundai, Kia or Genesis. Use at your own risk.
 - Command history, plus a log of car warnings and failed commands
 - Trip history for electric vehicles on Hyundai/Genesis
 
-## Tested
-| Vehicle | Status |
+## Supported vehicles and markets
+Hyundai, Kia and Genesis: electric, plug-in hybrid, hybrid and gas. Pick your market on the Setup page.
+
+| Market | Brands |
 |---|---|
-| Hyundai EV (USA) | The original code this is based on has been used on one. This restructured version has not yet been run against a real car. |
-| Genesis, Kia | Not tested on a real vehicle |
-| Gas, hybrid | Not tested on a real vehicle |
+| United States, Canada, Europe (both app platforms), Australia | Hyundai, Kia, Genesis |
+| India, China | Hyundai, Kia |
+| New Zealand | Kia |
+| Brazil | Hyundai |
+
+**Support outside the United States has not been validated.** It was built from public information about the
+manufacturers' APIs, through hyundai_kia_connect_api, and has not been tried with a real account or car.
+Not every command works in every market.
+
+| Feature | Available for |
+|---|---|
+| Climate, lock and unlock, horn and lights, location | All, where the market's service offers it |
+| Charging controls and charge limits | Electric, plug-in hybrid |
+| Fuel readings | Gas, hybrid, plug-in hybrid |
+| Surround photos, equipment list | Hyundai and Genesis in the USA |
+| Trip history | Hyundai and Genesis electric in the USA |
+
+Temperatures are in Fahrenheit for the USA and Celsius elsewhere. The Grafana odometer and range graphs are
+labeled in miles whatever the car reports.
 
 ## Install
     git clone https://github.com/crypticedge/hmg-car-hub && cd hmg-car-hub

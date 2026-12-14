@@ -1,6 +1,7 @@
-"""Vehicle control for Hyundai, Kia and Genesis (USA) on top of hyundai_kia_connect_api."""
+"""Vehicle control for Hyundai, Kia and Genesis on top of hyundai_kia_connect_api."""
 import base64, datetime, json, os, re, threading, time
 
+import markets
 import photos
 
 from hyundai_kia_connect_api import ClimateRequestOptions, VehicleManager
@@ -8,7 +9,6 @@ from hyundai_kia_connect_api.const import OTP_NOTIFY_TYPE
 from hyundai_kia_connect_api.Token import Token
 
 DATA = os.environ.get('DATA_DIR', '/data')
-REGION_USA = 3
 BRANDS = {'kia': 1, 'hyundai': 2, 'genesis': 3}
 DEFAULT_MAX_MINUTES = 10
 OVERRIDE_MAX_MINUTES = 240
@@ -26,7 +26,8 @@ FIELDS = ('name model generation engine_type is_locked engine_is_running air_con
           'front_right_window_is_open back_left_window_is_open back_right_window_is_open trunk_is_open '
           'hood_is_open tire_pressure_all_warning_is_on odometer last_updated_at air_temperature '
           'ev_estimated_current_charge_duration ev_estimated_fast_charge_duration '
-          'ev_estimated_station_charge_duration ev_estimated_portable_charge_duration').split()
+          'ev_estimated_station_charge_duration ev_estimated_portable_charge_duration '
+          'odometer_unit ev_driving_range_unit fuel_driving_range_unit').split()
 WARNINGS = {
     'washer_fluid_warning_is_on': 'Washer fluid low', 'brake_fluid_warning_is_on': 'Brake fluid',
     'smart_key_battery_warning_is_on': 'Key fob battery', 'tire_pressure_all_warning_is_on': 'Tire pressure',
@@ -113,8 +114,14 @@ def save_setup(q):
     brand = q.get('brand', old.get('brand', 'hyundai'))
     if brand not in BRANDS:
         raise ValueError('Brand must be kia, hyundai or genesis')
-    same_account = brand == old.get('brand') and q.get('user') in ('', None, old.get('user'))
-    c = {'brand': brand,
+    market = q.get('market') or old.get('market') or 'usa'
+    if market not in markets.MARKETS:
+        raise ValueError('Choose one of the listed markets')
+    if brand not in markets.MARKETS[market]['brands']:
+        raise ValueError('That brand has no connected service in this market')
+    same_account = (brand == old.get('brand') and market == (old.get('market') or 'usa')
+                    and q.get('user') in ('', None, old.get('user')))
+    c = {'market': market, 'brand': brand,
          'user': q.get('user') or old.get('user', ''),
          'password': q.get('password') or (old.get('password', '') if same_account else ''),
          'pin': q.get('pin') or (old.get('pin', '') if same_account else ''),
@@ -123,8 +130,8 @@ def save_setup(q):
          'rear_cooling': flag(q, 'rear_cooling')}
     if not c['user'] or not c['password']:
         raise ValueError('Email and password are required')
-    if brand != 'kia' and not (len(c['pin']) == 4 and c['pin'].isdigit()):
-        raise ValueError('Hyundai and Genesis need the 4-digit PIN')
+    if not (market == 'usa' and brand == 'kia') and not (len(c['pin']) == 4 and c['pin'].isdigit()):
+        raise ValueError('This brand and market need the 4-digit PIN')
     with LOCK:
         write_json('config.json', c)
         if os.path.exists(path('equipment.json')):
@@ -139,11 +146,11 @@ def build_manager():
     c = config()
     if not c:
         raise RuntimeError('Enter your account details on the Setup page first')
-    saved = read_json('token.json', None) if c['brand'] == 'kia' else None
-    m = VehicleManager(region=REGION_USA, brand=BRANDS[c['brand']], username=c['user'],
+    saved = None if markets.us_bluelink(c) else read_json('token.json', None)
+    m = VehicleManager(region=markets.get(c)['region'], brand=BRANDS[c['brand']], username=c['user'],
                        password=c['password'], pin=c['pin'],
                        token=Token.from_dict(saved) if saved else None)
-    if c['brand'] != 'kia':
+    if markets.us_bluelink(c):
         hook_bluelink(m, c['pin'])
     return m
 
@@ -173,12 +180,12 @@ def manager():
 
 
 def save_token(m):
-    if config().get('brand') == 'kia' and m.token:
+    if not markets.us_bluelink(config()) and m.token:
         write_json('token.json', m.token.to_dict())
 
 
 def otp_send(q):
-    """Kia asks for a one-time code on first sign-in."""
+    """Some services (Kia USA, Canada) ask for a one-time code on first sign-in."""
     how = str(q.get('send', 'EMAIL')).upper()
     with LOCK:
         STATE['manager'] = None
@@ -305,7 +312,7 @@ def car_equipment():
 
 def save_equipment(m, v):
     """Uses the record already fetched at sign-in. Never allowed to break a command."""
-    if config().get('brand') == 'kia':
+    if not markets.us_bluelink(config()):
         return
     try:
         details = m.api._get_vehicle_details(m.token, v)
@@ -319,6 +326,14 @@ def save_equipment(m, v):
 def run_max():
     """Longest single start. Longer selections are made of several."""
     return BLOCK_MINUTES if config().get('override_limit') else DEFAULT_MAX_MINUTES
+
+
+def car_temperature(value, eq):
+    """Inside the market's range, and the car's own where it reports one."""
+    temp = markets.temperature(config(), value)
+    if markets.us_bluelink(config()):
+        temp = max(eq.get('temp_min', temp), min(temp, eq.get('temp_max', temp)))
+    return temp
 
 
 def climate_options(q):
@@ -337,7 +352,7 @@ def climate_options(q):
     wheel = flag(q, 'wheel') and eq.get('wheel', True)
     rear = flag(q, 'rear') and (eq.get('rear_window', True) or eq.get('mirrors', True))
     return ClimateRequestOptions(
-        set_temp=max(eq.get('temp_min', 62), min(int(q.get('temp', 72)), eq.get('temp_max', 82))),
+        set_temp=car_temperature(q.get('temp'), eq),
         duration=max(1, min(int(q.get('minutes', 10)), run_max())),
         defrost=flag(q, 'defrost'),
         climate=flag(q, 'air', True),
@@ -419,14 +434,14 @@ def history():
 
 def info():
     c = config()
-    return {'brand': c.get('brand'), 'max_minutes': max_minutes(), 'run_max': run_max(), 'override_limit': bool(c.get('override_limit')),
+    return {'us_bluelink': markets.us_bluelink(c), 'temp': markets.get(c), 'brand': c.get('brand'), 'max_minutes': max_minutes(), 'run_max': run_max(), 'override_limit': bool(c.get('override_limit')),
             'rear_cooling': bool(c.get('rear_cooling')), 'equipment': car_equipment(), 'engine': read_json('last.json', {}).get('engine_type', '')}
 
 
 # ---------------------------------------------------------------- commands
 
 def locate(m, vid, v):
-    if config()['brand'] == 'kia':
+    if not markets.us_bluelink(config()):
         if v.location_latitude is None:
             raise RuntimeError('No location reported for this vehicle')
         out = {'latitude': v.location_latitude, 'longitude': v.location_longitude,
@@ -447,8 +462,8 @@ def locate(m, vid, v):
 
 
 def surround(m, vid, q):
-    if not hasattr(m.api, 'request_svm_capture') or config()['brand'] == 'kia':
-        raise RuntimeError('Surround view is not available for this brand')
+    if not markets.us_bluelink(config()):
+        raise RuntimeError('Surround view is only available for Hyundai and Genesis in the USA')
     shot = m.request_svm_capture(vid, True)
     if not shot.image_bytes:
         raise RuntimeError('No image came back')
@@ -456,6 +471,12 @@ def surround(m, vid, q):
     if not flag(q, 'noimage'):
         out['image'] = base64.b64encode(shot.image_bytes).decode()
     return out
+
+
+def scheduled_trips():
+    """Only one service gives trips here; asking the others would just use up their request limit."""
+    if config() and markets.us_bluelink(config()):
+        do('trips', {'_source': 'Schedule'})
 
 
 def run(action, q):

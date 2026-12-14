@@ -4,7 +4,8 @@ It never turns climate off because of a warning: a pet may be in the car. It can
 """
 import datetime, threading, time
 
-import car, notify
+import car
+import markets, notify
 
 CHECK_EVERY = 10 * 60      # status check while climate runs
 RENEW_EARLY = 2 * 60       # restart this long before the current run ends
@@ -157,7 +158,7 @@ class LongRun(Session):
     label = 'Long run'
 
     def __init__(self, options, hours, segment, **kwargs):
-        super().__init__(options.get('temp', 72), hours, segment, **kwargs)
+        super().__init__(options.get('temp'), hours, segment, **kwargs)
         self.options = options
 
     def call(self, action, **q):
@@ -229,13 +230,13 @@ def start(q):
         raise ValueError('Tick the box to accept the dog mode warnings first')
     if not notify.settings()['tested']:
         raise ValueError('Set up phone alerts on the Setup page and send a test alert first')
-    temp, hours = int(q.get('temp', 70)), float(q.get('hours', 1))
+    temp, hours = q.get('temp'), float(q.get('hours', 1))
     if not 0.25 <= hours <= 8:
         raise ValueError('Choose between 15 minutes and 8 hours')
     segment = min(int(q.get('segment') or DEFAULT_RUN), car.run_max())
     if segment < 10:
         raise ValueError('Each run must be at least 10 minutes')
-    launch(max(62, min(temp, 82)), hours, segment)
+    launch(markets.temperature(car.config(), temp), hours, segment)
     return state()
 
 
@@ -243,7 +244,7 @@ def start_long(q):
     car.climate_options(q)  # reject bad seat or temperature choices now
     minutes = min(int(q['minutes']), car.max_minutes())
     options = {k: v for k, v in q.items() if k not in ('action', 'minutes', '_source')}
-    launch(int(options.get('temp', 72)), minutes / 60, car.run_max(), options)
+    launch(markets.temperature(car.config(), options.get('temp')), minutes / 60, car.run_max(), options)
     return {'ok': 'Long run of %d minutes started in blocks of %d' % (minutes, car.run_max())}
 
 

@@ -4,10 +4,11 @@ num(){ case "$1" in ''|*[!0-9]*) use;; esac; }
 a=$1; [ $# -gt 0 ] && shift
 x=
 case $a in
-start) a=climate; t=72; m=10
+start) a=climate; t=; m=10
   case ${1:-x} in *=*|x) ;; *) t=$1; shift;; esac
   case ${1:-x} in *=*|x) ;; *) m=$1; shift;; esac
-  num "$t"; num "$m"; x=",\"temp\":$t,\"minutes\":$m"
+  x=",\"minutes\":$m"; num "$m"
+  if [ -n "$t" ]; then case $t in *[!0-9.]*) use;; esac; x="$x,\"temp\":$t"; fi
   for kv; do k=${kv%%=*}; n=${kv#*=}; case $k in defrost|wheel|rear|air|fl|fr|rl|rr) ;; *) use;; esac; num "$n"; x="$x,\"$k\":$n"; done;;
 limits) num "$1"; num "$2"; x=",\"ac\":$1,\"dc\":$2";;
 view) x=',"ack":1,"noimage":1';;
