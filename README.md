@@ -100,7 +100,7 @@ and sends phone alerts through [ntfy](https://ntfy.sh) if anything goes wrong. S
 - The manufacturer's app warns about 5 minutes before each run ends, even though dog mode starts another.
   Check the manufacturer's app for the current state.
 - With the 10 minute limit in place it makes many requests and may hit the manufacturer's daily limit.
-- It has only been tested against fake vehicles.
+- Tested on one Hyundai EV (USA) with a 1 hour run, including a restart. Not tested on other vehicles.
 
 ## Car equipment
 For Hyundai and Genesis, the car page reads what your car is equipped with, shows only the seat and heating
@@ -114,7 +114,7 @@ Runs are capped at 10 minutes. **Setup** has a checkbox to allow longer ones: up
 and up to 240 in total. Over 30, the web app restarts climate in back-to-back blocks until the time is up.
 It stops doing so if you press Stop, drive the car, the climate ends early, or the service restarts.
 The 30 minute figure was measured on one Hyundai EV; longer single requests ran about 15 minutes.
-`carctl` runs a single block only.
+`carctl` runs a single block only. Running past 30 minutes in blocks is covered by the 1 hour dog mode test on a Hyundai EV (USA).
 
 The override has not been tested on gas vehicles, and any issues from enabling it are the user's responsibility.
 The car or manufacturer may stop sooner.
