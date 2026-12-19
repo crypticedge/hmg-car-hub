@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Adds the car dashboards to a Grafana you already run. It only creates its own folder ("Car"), data source
-and two dashboards. Sign in with a service account token in GRAFANA_TOKEN, or --user (asks for the password).
+and three dashboards. Sign in with a service account token in GRAFANA_TOKEN, or --user (asks for the password).
 
     python3 grafana/add-to-grafana.py --grafana http://grafana-host:3000 --car-url http://car-host:8082
 """
@@ -11,9 +11,9 @@ FOLDER, SOURCE, PLUGIN = 'hmg-car', 'hmg-car-api', 'yesoreyeram-infinity-datasou
 
 
 def dashboards(car_url, feed_url, prometheus, link):
-    """The two dashboards, adjusted to the Grafana they are going into."""
+    """The dashboards, adjusted to the Grafana they are going into."""
     out = []
-    for name in ('car', 'car-history'):
+    for name in ('car', 'car-history', 'schedule'):
         with open(os.path.join(HERE, 'dashboards', name + '.json')) as f:
             text = f.read().replace('http://hub:8083', feed_url).replace('"carapi"', '"%s"' % SOURCE)
         board = json.loads(text)
@@ -29,9 +29,10 @@ def dashboards(car_url, feed_url, prometheus, link):
         for variable in board.get('templating', {}).get('list', []):
             if variable['name'] == 'hub_url':
                 variable.update(query=car_url, current={'text': car_url, 'value': car_url})
-        if name == 'car' and link:
-            board['panels'][0].update(gridPos={'x': 0, 'y': 0, 'w': 24, 'h': 3},
-                                      options={'mode': 'markdown', 'content': '[Open the car page](${hub_url}/car)'})
+        if name in ('car', 'schedule') and link:
+            page = {'car': 'car page', 'schedule': 'schedule page'}[name]
+            board['panels'][0].update(gridPos={'x': 0, 'y': 0, 'w': 24, 'h': 3}, options={
+                'mode': 'markdown', 'content': '[Open the %s](${hub_url}/%s)' % (page, name)})
         out.append(board)
     return out
 

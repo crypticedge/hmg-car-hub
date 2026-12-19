@@ -8,6 +8,7 @@ Not affiliated with Hyundai, Kia or Genesis. Use at your own risk.
 - Start/stop climate, lock/unlock, horn and lights, charging (EV/PHEV), location, surround photo with saved history (Hyundai/Genesis)
 - Command history, plus a log of car warnings and failed commands
 - Trip history for electric vehicles on Hyundai/Genesis
+- Scheduled climate starts from a weekly routine and your own calendars, with settings chosen from the forecast
 
 ## Supported vehicles and markets
 Hyundai, Kia and Genesis: electric, plug-in hybrid, hybrid and gas. Pick your market on the Setup page.
@@ -101,6 +102,33 @@ and sends phone alerts through [ntfy](https://ntfy.sh) if anything goes wrong. S
   Check the manufacturer's app for the current state.
 - With the 10 minute limit in place it makes many requests and may hit the manufacturer's daily limit.
 - Tested on one Hyundai EV (USA) with a 1 hour run, including a restart. Not tested on other vehicles.
+
+## Scheduled starts
+The **Schedule** page (linked from the car page, and as the "Car schedule" dashboard in Grafana) starts climate
+before the times you leave. It is off until you switch it on.
+
+- **Routine:** weekly runs such as "Drop-off, leave 08:00, Mon–Thu". Each run can move with the normal day start
+  or day end (for example school hours), and can ask for rear seat heat.
+- **Calendars:** add any iCal (.ics) link: a school calendar, Google Calendar's secret address, an Outlook
+  published calendar. They are read every 6 hours. Daily and weekly repeating events are expanded; other repeat
+  patterns count only on their first date.
+- **Event types:** the page lists every title found in your calendars. For each one choose what it means:
+  a day off (no runs), the day starts late or ends early at the event's time (runs that follow the day start or
+  end move by the same amount), or start the car a set number of minutes before the event itself.
+  Rules that match part of a title cover titles that change. Nothing is scheduled from a calendar until you
+  choose a meaning for its event types.
+- **Weather:** the [Open-Meteo](https://open-meteo.com) forecast at leave time decides the cabin temperature,
+  defrost, seat heating or cooling and the heated steering wheel. Heating follows the air temperature, cooling
+  the "feels like" temperature, and defrost also turns on when windshield fog is likely. Mild weather can leave
+  the car off. Temperatures use your market's unit (°F or °C) and range. Set the forecast location on the page;
+  it can be filled in from the car's last saved location.
+- **Checks:** it does not start the car while it is on or being driven, while dog mode or a long run is active,
+  when climate is already on, or when the battery is low and unplugged. It confirms climate came on and sends a
+  phone alert (set up in **Setup**) on any problem, and optionally on every start.
+- Runs are limited by the climate run time below (10 minutes, or 30 with the override).
+- **Gas and hybrid cars:** scheduled starts happen when you may not be near the car. They stay off until you
+  confirm the car is never left in a garage or other enclosed space when starts are scheduled. Exhaust can kill.
+- Tested with real starts on one Hyundai EV (USA). Not tested on other vehicles.
 
 ## Car equipment
 For Hyundai and Genesis, the car page reads what your car is equipped with, shows only the seat and heating

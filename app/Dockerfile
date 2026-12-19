@@ -3,7 +3,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf 
 COPY requirements.txt /tmp/
 RUN pip install --no-cache-dir -r /tmp/requirements.txt && mkdir /data && chown 1000:1000 /data
 WORKDIR /app
-COPY *.py carctl car.html setup.html security.html ./
+COPY *.py carctl car.html setup.html security.html schedule.html ./
 USER 1000:1000
 ENV DATA_DIR=/data PYTHONUNBUFFERED=1 FEED_HOST=0.0.0.0
 EXPOSE 8082

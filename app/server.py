@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import car
-import dogmode, markets, notify, photos, security, tripcheck
+import dogmode, markets, notify, photos, schedule, security, tripcheck
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GRAFANA_URL = os.environ.get('GRAFANA_URL', '').rstrip('/')
@@ -113,8 +113,8 @@ class Web(BaseHTTPRequestHandler):
             return False
         if hmac.compare_digest(self.headers.get('Authorization', '').encode(), self.auth.encode()):
             return True
-        # a Grafana admin login also opens the car controls, but never setup
-        if self.path in ('/', '/car', '/api/car') and grafana_admin(self.headers.get('Cookie', '')):
+        # a Grafana admin login also opens the car controls and schedule, but never setup
+        if self.path in ('/', '/car', '/api/car', '/schedule', '/api/schedule') and grafana_admin(self.headers.get('Cookie', '')):
             return True
         if self.headers.get('Authorization'):
             FAILURES.setdefault(self.address(), []).append(time.time())
@@ -135,7 +135,7 @@ class Web(BaseHTTPRequestHandler):
                 return self.reply(200, f.read(), 'text/html')
         if self.path == '/api/mfa':
             return self.reply(200, json.dumps({'enabled': mfa}))
-        page = {'/': 'car', '/car': 'car', '/setup': 'setup'}.get(self.path)
+        page = {'/': 'car', '/car': 'car', '/setup': 'setup', '/schedule': 'schedule'}.get(self.path)
         if page:
             with open(os.path.join(HERE, page + '.html')) as f:
                 self.reply(200, f.read(), 'text/html')
@@ -174,6 +174,8 @@ class Web(BaseHTTPRequestHandler):
                         % (session.value, os.environ['CAR_HOST']))])
             elif self.path == '/api/setup':
                 result = setup(q)
+            elif self.path == '/api/schedule':
+                result = schedule.handle(q)
             elif q['action'] == 'dog_start':
                 result = dogmode.start(q)
             elif q['action'] == 'dog_stop':
@@ -272,6 +274,7 @@ def main():
     threading.Thread(target=feed.serve_forever, daemon=True).start()
     dogmode.resume()
     tripcheck.start(car.DATA, car.scheduled_trips)
+    schedule.start()
     ThreadingHTTPServer((os.environ.get('HOST', ''), int(os.environ.get('PORT', 8082))), Web).serve_forever()
 
 

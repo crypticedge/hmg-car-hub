@@ -8,17 +8,19 @@ spec.loader.exec_module(tool)
 
 class GrafanaAddOnTests(unittest.TestCase):
     def test_without_prometheus_or_embedding(self):
-        car, history = tool.dashboards('http://car:8082', 'http://feed:8083', None, True)
-        self.assertEqual((car['uid'], history['uid']), ('hmg-car', 'hmg-car-history'))
-        text = json.dumps([car, history])
+        car, history, schedule = tool.dashboards('http://car:8082', 'http://feed:8083', None, True)
+        self.assertEqual((car['uid'], history['uid'], schedule['uid']), ('hmg-car', 'hmg-car-history', 'hmg-schedule'))
+        self.assertIn('${hub_url}/schedule', json.dumps(schedule))
+        text = json.dumps([car, history, schedule])
         self.assertNotIn('prometheus', text)
         self.assertNotIn('<iframe', text)
         self.assertNotIn('hub:8083', text)
 
     def test_with_prometheus(self):
-        car, history = tool.dashboards('http://car:8082', 'http://feed:8083', 'mine', False)
+        car, history, schedule = tool.dashboards('http://car:8082', 'http://feed:8083', 'mine', False)
         self.assertIn('"uid": "mine"', json.dumps(history))
         self.assertIn('<iframe', json.dumps(car))
+        self.assertIn('/schedule', json.dumps(schedule))
 
 
 if __name__ == '__main__':

@@ -1,0 +1,45 @@
+{
+ "uid": "schedule",
+ "title": "Car schedule",
+ "schemaVersion": 39,
+ "links": [
+  {
+   "type": "dashboards",
+   "title": "Dashboards",
+   "asDropdown": true,
+   "tags": []
+  }
+ ],
+ "templating": {
+  "list": [
+   {
+    "name": "hub_url",
+    "label": "Car page address",
+    "type": "textbox",
+    "query": "http://localhost:8082",
+    "current": {
+     "text": "http://localhost:8082",
+     "value": "http://localhost:8082"
+    }
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "text",
+   "title": "Scheduled starts",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 80
+   },
+   "options": {
+    "mode": "html",
+    "content": "<iframe src=\"${hub_url}/schedule\" style=\"width:100%;height:100%;min-height:1600px;border:0\"></iframe>"
+   }
+  }
+ ],
+ "id": null
+}

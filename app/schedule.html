@@ -1,0 +1,100 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Scheduled starts</title>
+<style>*{box-sizing:border-box}body{font:14px system-ui;background:#111217;color:#ccccdc;max-width:960px;margin:auto;padding:12px}a{color:#6e9fff;text-decoration:none}
+section{background:#181b1f;border:1px solid #2c3235;border-radius:4px;padding:10px;margin:10px 0}h3{margin:0 0 8px;font-size:12px;font-weight:600;color:#8e8ea0;text-transform:uppercase}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:5px 0}label span{flex:1}input,select,button{font:inherit;background:#22252b;color:#ccccdc;border:1px solid #3a3f45;border-radius:4px;padding:5px 7px}
+input[type=number],input[type=time]{width:100px}input[type=date]{width:150px}input.url{width:100%}button{cursor:pointer}button:hover{border-color:#6e9fff}button.main{background:#3d71d9;border-color:#3d71d9;color:#fff;padding:8px 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 24px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:4px 5px;border-bottom:1px solid #2c3235;vertical-align:middle}th{color:#8e8ea0;font-weight:600}
+.muted{color:#8e8ea0;font-size:12px}.note{border-left:3px solid #f2cc60;padding:6px 10px;color:#f2cc60}#out{color:#f2cc60;position:sticky;bottom:0;background:#111217;margin:0;padding:6px 0;white-space:pre-wrap}#out:empty{display:none}.on{color:#73bf69}.off{color:#f2495c}.c{text-align:center}</style>
+<h2>Scheduled starts</h2><a href=/car>Car</a> | <a href=/setup>Setup</a>
+<p class=muted>Starts climate before the times you leave, on the days your routine and your calendars say. The forecast at leave time decides the settings: heating follows the air temperature, cooling the "feels like" temperature.</p>
+
+<section><h3>Status</h3><label><span>Scheduled starts are <b id=st></b></span><button id=tog></button></label>
+<div id=gas hidden><p class=note>This car is not reported as electric. Never remote start a gas or hybrid car in a garage or any enclosed space: exhaust can kill. Scheduled starts happen while you may not be near the car.</p>
+<label><span>I understand, and the car is never left in an enclosed space when starts are scheduled</span><input type=checkbox id=gas_ack></label></div></section>
+
+<section><h3>Location for the forecast</h3><div class=grid><label><span>Latitude</span><input type=number step=0.001 id=lat></label><label><span>Longitude</span><input type=number step=0.001 id=lon></label></div>
+<button onclick="act({action:'car_location'})">Use the car's last saved location</button></section>
+
+<section><h3>Calendars</h3><p class=muted>Any iCal (.ics) link: a school or work calendar, Google Calendar's secret address, an Outlook published calendar. Checked every 6 hours.</p>
+<table id=cals></table><button onclick="cals.push({name:'',url:''});drawCals()">Add a calendar</button> <button onclick="saveAll().then(()=>act({action:'refresh'}))">Save and check calendars now</button>
+<p class=muted>Last checked: <span id=fetched></span></p><div id=errors class=note hidden></div></section>
+
+<section><h3>Event types</h3><p class=muted>Every title found in your calendars. Choose what each one means: a day off (no runs), the day starts late or ends early at the event's time (runs that follow the day start or end move with it), or start the car before the event itself.</p>
+<table id=types></table>
+<p class=muted>Rules that match part of a title, for titles that change ("contains"):</p><table id=custom></table><button onclick="custom.push({match:'',kind:'off',before:20});drawCustom()">Add a rule</button></section>
+
+<section><h3>Routine</h3><div class=grid>
+<label><span>Normal day start (optional, e.g. school starts)</span><input type=time id=day_start></label>
+<label><span>Normal day end (optional, e.g. dismissal)</span><input type=time id=day_end></label>
+<label><span>Active from (optional)</span><input type=date id=active_from></label>
+<label><span>Active until (optional)</span><input type=date id=active_to></label></div>
+<table id=runs></table><button onclick="runsC.push({name:'',leave:'08:00',days:[1,1,1,1,1,0,0],anchor:'',rear:false});drawRuns()">Add a run</button>
+<p class=muted>"Leave" is when you leave. The car starts the lead time below before that.</p></section>
+
+<section><h3>Timing</h3><div class=grid><label><span>Start the car this many minutes before leaving</span><input type=number id=lead min=0 max=90></label>
+<label><span>Run climate for (minutes)</span><input type=number id=minutes min=1 max=30></label></div><p class=muted>Runs are capped by the climate limit in Setup (10 minutes unless the override is on, then 30).</p></section>
+
+<section><h3>Climate by temperature (°<span class=u></span>)</h3><div class=grid>
+<label><span>Cold at or below</span><input type=number id=cold_max></label><label><span>Cold: cabin</span><input type=number id=cold_temp></label>
+<label><span>Cool at or below</span><input type=number id=cool_max></label><label><span>Cool: cabin</span><input type=number id=cool_temp></label>
+<label><span>Warm when it feels like at least</span><input type=number id=warm_min></label><label><span>Warm: cabin</span><input type=number id=warm_temp></label>
+<label><span>Hot when it feels like at least</span><input type=number id=hot_min></label><label><span>Hot: cabin</span><input type=number id=hot_temp></label>
+<label><span>In between (mild)</span><select id=mild><option value=skip>Leave the car off</option><option value=run>Run anyway</option></select></label><label><span>Mild: cabin</span><input type=number id=mild_temp></label>
+<label><span>Heated steering wheel at or below</span><input type=number id=wheel_max></label><label><span>Defrost at or below</span><input type=number id=defrost_max></label>
+<label><span>Also defrost when the dew point is within (fog risk)</span><input type=number id=fog_spread></label></div></section>
+
+<section><h3>Seats</h3><div class=grid>
+<label><span>Driver heat when cold</span><select id=heat_cold class=heat></select></label><label><span>Driver heat when cool</span><select id=heat_cool class=heat></select></label>
+<label><span>Driver cooling when warm</span><select id=cool_warm class=cool></select></label><label><span>Driver cooling when hot</span><select id=cool_hot class=cool></select></label>
+<label><span>Front passenger matches the driver</span><input type=checkbox id=passenger></label>
+<label><span>Rear seat heat (cold and cool, on runs that ask for it)</span><select id=rear><option value=none>Off</option><option value=left>Rear left</option><option value=right>Rear right</option><option value=both>Both</option></select></label>
+<label><span>Rear heat level</span><select id=rear_level class=heat3></select></label>
+<label><span>Rear seat heat for runs before calendar events</span><input type=checkbox id=trip_rear></label></div></section>
+
+<section><h3>Safety and alerts</h3><div class=grid>
+<label><span>Don't start below this battery % (unless plugged in)</span><input type=number id=min_battery min=0 max=90></label>
+<label><span>Phone alert when the car starts</span><input type=checkbox id=notify_start></label>
+<label><span>Phone alert when mild weather leaves it off</span><input type=checkbox id=notify_skip></label></div>
+<p class=muted>It never starts the car while it is on or being driven, while dog mode or a long run is active, or when climate is already on. Problems always send a phone alert (set alerts up in Setup).</p></section>
+
+<p><button class=main onclick=saveAll()>Save settings</button></p>
+
+<section><h3>Coming up</h3><table id=plan></table>
+<label style="justify-content:flex-start"><span style="flex:0;white-space:nowrap">Skip a day:</span><input type=date id=sk><button onclick="sk.value&&act({action:'skip',date:sk.value})">Skip</button></label><div id=skips class=muted></div></section>
+<section><h3>Try a temperature</h3><label style="justify-content:flex-start;flex-wrap:wrap"><input type=number id=pt placeholder=Temp><input type=number id=pf placeholder="Feels like"><input type=number id=pd placeholder="Dew point"><button onclick="act({action:'preview',temp:pt.value,feels:pf.value,dew:pd.value})">Show settings</button></label><div id=prev></div></section>
+<section><h3>Recent runs</h3><table id=log></table></section>
+<pre id=out></pre>
+<script>
+const $=id=>document.getElementById(id),D=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];let C={},cals=[],custom=[],runsC=[],types=[];
+const NUM='lead minutes cold_max cool_max warm_min hot_min cold_temp cool_temp warm_temp hot_temp mild_temp wheel_max defrost_max fog_spread min_battery'.split(' '),
+ TXT='day_start day_end active_from active_to mild rear'.split(' '),SEL='heat_cold heat_cool cool_warm cool_hot rear_level'.split(' '),CHK='passenger trip_rear notify_start notify_skip gas_ack'.split(' ');
+const KIND={ignore:'Ignore',off:'Day off',late_start:'Day starts late',early_end:'Day ends early',trip:'Start the car before it'};
+const opt=(v,t,s)=>'<option value="'+v+'"'+(s?' selected':'')+'>'+t+'</option>',esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+document.querySelectorAll('.heat').forEach(s=>s.innerHTML=opt(0,'Off')+opt(6,'Low')+opt(7,'Medium')+opt(8,'High'));
+document.querySelectorAll('.cool').forEach(s=>s.innerHTML=opt(0,'Off')+opt(3,'Low')+opt(4,'Medium')+opt(5,'High'));
+$('rear_level').innerHTML=opt(6,'Low')+opt(7,'Medium')+opt(8,'High');
+async function act(o){$('out').textContent='Working...';try{const r=await(await fetch('/api/schedule',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)})).json();
+ if(r.error){$('out').textContent=r.error;return r}if(r.preview!==undefined){$('prev').textContent=r.preview;$('out').textContent='';return r}
+ if(r.lat!==undefined){$('lat').value=r.lat;$('lon').value=r.lon;$('out').textContent='Location filled in. Save to keep it.';return r}
+ show(r);$('out').textContent=o.action=='get'?'':'Saved';return r}catch(e){$('out').textContent='Could not reach the car service: '+e}}
+function drawCals(){$('cals').innerHTML=cals.length?'<tr><th>Name</th><th>iCal link</th><th></th></tr>'+cals.map((c,i)=>'<tr><td><input value="'+esc(c.name)+'" oninput="cals['+i+'].name=this.value" style="width:130px"></td><td><input class=url value="'+esc(c.url)+'" oninput="cals['+i+'].url=this.value" placeholder="https://..."></td><td><button onclick="cals.splice('+i+',1);drawCals()">Remove</button></td></tr>').join(''):'<tr><td class=muted>No calendars yet.</td></tr>'}
+function kindSel(cur,on){return '<select onchange="'+on+'">'+Object.entries(KIND).map(([k,t])=>opt(k,t,k==cur)).join('')+'</select>'}
+function drawTypes(){$('types').innerHTML=types.length?'<tr><th>Title</th><th>Calendar</th><th>Next</th><th>Means</th><th>Leave minutes before</th></tr>'+types.map((t,i)=>'<tr><td>'+esc(t.title)+(t.kind=='ignore'&&t.suggest!='ignore'?' <span class=muted>(looks like: '+KIND[t.suggest]+')</span>':'')+'</td><td>'+esc(t.calendar)+'</td><td>'+esc(t.next)+' ('+t.count+')</td><td>'+kindSel(t.kind,'types['+i+'].kind=this.value;drawTypes()')+'</td><td>'+(t.kind=='trip'?(t.timed?'<input type=number min=0 max=240 value="'+t.before+'" oninput="types['+i+'].before=this.value">':'<span class=muted>all-day event: no time</span>'):'')+'</td></tr>').join(''):'<tr><td class=muted>Add a calendar and check it to see its event types.</td></tr>'}
+function drawCustom(){$('custom').innerHTML=custom.map((r,i)=>'<tr><td>Title contains <input value="'+esc(r.match)+'" oninput="custom['+i+'].match=this.value"></td><td>'+kindSel(r.kind,'custom['+i+'].kind=this.value;drawCustom()')+'</td><td>'+(r.kind=='trip'?'<input type=number min=0 max=240 value="'+r.before+'" oninput="custom['+i+'].before=this.value"> min before':'')+'</td><td><button onclick="custom.splice('+i+',1);drawCustom()">Remove</button></td></tr>').join('')}
+function drawRuns(){$('runs').innerHTML='<tr><th>Name</th><th>Leave</th>'+D.map(d=>'<th class=c>'+d+'</th>').join('')+'<th>Moves with</th><th>Rear seat heat</th><th></th></tr>'+runsC.map((r,i)=>'<tr><td><input value="'+esc(r.name)+'" oninput="runsC['+i+'].name=this.value" style="width:110px"></td><td><input type=time value="'+r.leave+'" oninput="runsC['+i+'].leave=this.value"></td>'+D.map((d,j)=>'<td class=c><input type=checkbox'+(r.days[j]?' checked':'')+' onchange="runsC['+i+'].days['+j+']=this.checked"></td>').join('')+'<td><select onchange="runsC['+i+'].anchor=this.value">'+opt('','Nothing',r.anchor=='')+opt('start','Day start',r.anchor=='start')+opt('end','Day end',r.anchor=='end')+'</select></td><td class=c><input type=checkbox'+(r.rear?' checked':'')+' onchange="runsC['+i+'].rear=this.checked"></td><td><button onclick="runsC.splice('+i+',1);drawRuns()">Remove</button></td></tr>').join('')}
+function show(r){C=r.config;$('st').textContent=C.enabled?'ON':'OFF';$('st').className=C.enabled?'on':'off';$('tog').textContent=C.enabled?'Switch off':'Switch on';
+ $('tog').onclick=()=>act({action:'save',config:{enabled:!C.enabled,gas_ack:$('gas_ack').checked}});
+ $('gas').hidden=/EV$/i.test(r.engine||'');document.querySelectorAll('.u').forEach(e=>e.textContent=r.market.unit);
+ ['cold_temp','cool_temp','warm_temp','hot_temp','mild_temp'].forEach(k=>{$(k).min=r.market.min;$(k).max=r.market.max;$(k).step=r.market.unit=='C'?0.5:1});
+ NUM.concat(TXT,SEL).forEach(k=>$(k).value=C[k]??'');CHK.forEach(k=>$(k).checked=!!C[k]);$('lat').value=C.lat??'';$('lon').value=C.lon??'';
+ cals=JSON.parse(JSON.stringify(C.calendars));runsC=JSON.parse(JSON.stringify(C.runs));types=r.types;custom=C.rules.filter(x=>!x.exact);
+ drawCals();drawTypes();drawCustom();drawRuns();$('fetched').textContent=r.fetched||'never';$('errors').hidden=!r.errors.length;$('errors').textContent=r.errors.join('\n');
+ $('plan').innerHTML='<tr><th>Day</th><th>Run</th><th>Leave</th><th>Car starts</th><th>Plan</th></tr>'+(r.plan.length?r.plan.map(p=>'<tr><td>'+esc(p.day+' '+p.date.slice(5))+'</td><td>'+esc(p.run)+(p.note?'<br><span class=muted>'+esc(p.note)+'</span>':'')+'</td><td>'+esc(p.leave)+'</td><td>'+esc(p.start)+'</td><td>'+esc(p.plan)+'</td></tr>').join(''):'<tr><td class=muted colspan=5>Nothing in the next two weeks.</td></tr>');
+ $('skips').innerHTML=C.skip_dates.length?'Skipped: '+C.skip_dates.map(d=>esc(d)+' <a href=# onclick="act({action:\'unskip\',date:\''+d+'\'});return false">undo</a>').join(', '):'';
+ $('log').innerHTML=r.log.length?r.log.map(l=>'<tr><td>'+new Date(l.ts).toLocaleString()+'</td><td>'+esc(l.run)+'</td><td>'+esc(l.result)+'</td></tr>').join(''):'<tr><td class=muted>No runs yet</td></tr>'}
+function saveAll(){const c={calendars:cals,runs:runsC};NUM.forEach(k=>c[k]=$(k).value);TXT.forEach(k=>c[k]=$(k).value);SEL.forEach(k=>c[k]=$(k).value);CHK.forEach(k=>c[k]=$(k).checked);
+ c.lat=$('lat').value;c.lon=$('lon').value;
+ c.rules=types.filter(t=>t.kind!='ignore').map(t=>({match:t.title,exact:true,kind:t.kind,before:t.before})).concat(custom.filter(r=>r.match.trim()).map(r=>({match:r.match,exact:false,kind:r.kind,before:r.before})));
+ return act({action:'save',config:c})}
+act({action:'get'});
+</script>
