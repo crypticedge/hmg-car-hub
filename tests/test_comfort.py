@@ -48,6 +48,25 @@ class ComfortTests(unittest.TestCase):
             self.assertTrue(comfort.start({'driver': 'Bo'})['started'])
         self.assertEqual(sent.count('climate'), 1)
 
+    def test_long_run_goes_through_blocks(self):
+        car.write_json('config.json', {'override_limit': True})
+        calls = []
+        status = {'engine_is_running': False, 'air_control_is_on': False, 'ev_battery_percentage': 80}
+        import dogmode
+        comfort.LAST['at'] = 0
+        with mock.patch.object(car, 'do', lambda a, q: status), mock.patch.object(comfort, 'verify'), \
+                mock.patch.object(dogmode, 'start_long', lambda q: calls.append(q)), \
+                mock.patch.object(schedule, 'engine_ok', lambda c: True), mock.patch.object(schedule, 'busy', lambda: None):
+            self.assertEqual(comfort.start({'driver': 'Bo', 'minutes': 90})['minutes'], 90)
+        self.assertEqual(calls[0]['minutes'], 90)
+
+    def test_form_edits_and_passenger_cycle(self):
+        comfort.adult_set({'n1': 'Cy', 'p1': 'warmer', 'n2': '-', 'n3': 'Di', 'p3': 'cooler'})
+        names = [(a['name'], a['pref']) for a in comfort.adults()['adults']]
+        self.assertEqual(names, [('Cy', 'warmer'), ('Di', 'cooler')])
+        self.assertEqual(comfort.passenger_next({'from': 'No', 'driver': 'Cy'}), {'passenger': 'Di'})
+        self.assertEqual(comfort.passenger_next({'from': 'Di', 'driver': 'Cy'}), {'passenger': 'No'})
+
 
 if __name__ == '__main__':
     unittest.main()

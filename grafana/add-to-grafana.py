@@ -8,14 +8,16 @@ import argparse, base64, getpass, json, os, sys, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FOLDER, SOURCE, PLUGIN = 'hmg-car', 'hmg-car-api', 'yesoreyeram-infinity-datasource'
+CONTROL, FORMS = 'hmg-car-ctl', 'volkovlabs-form-panel'  # sends the comfort buttons' commands to the car page
 
 
-def dashboards(car_url, feed_url, prometheus, link):
+def dashboards(car_url, feed_url, prometheus, link, control_url=None):
     """The dashboards, adjusted to the Grafana they are going into."""
     out = []
-    for name in ('car', 'car-history', 'schedule'):
+    for name in ('car', 'car-history', 'schedule', 'comfort'):
         with open(os.path.join(HERE, 'dashboards', name + '.json')) as f:
-            text = f.read().replace('http://hub:8083', feed_url).replace('"carapi"', '"%s"' % SOURCE)
+            text = f.read().replace('http://hub:8083', feed_url).replace('"carapi"', '"%s"' % SOURCE) \
+                .replace('http://hub:8082', control_url or car_url)
         board = json.loads(text)
         board.update(uid='hmg-' + name, id=None)
         panels = []
@@ -43,6 +45,7 @@ def main():
     p.add_argument('--car-url', required=True, help='car page address as your browser reaches it')
     p.add_argument('--feed-url', default='http://localhost:8083', help='trip data address as Grafana reaches it')
     p.add_argument('--prometheus', help='uid of your Prometheus data source, if it scrapes the car service')
+    p.add_argument('--control-url', help='car page address as Grafana itself reaches it, for the comfort buttons (default: --car-url)')
     p.add_argument('--link', action='store_true', help='link to the car page instead of embedding it')
     p.add_argument('--user', help='Grafana admin user, instead of GRAFANA_TOKEN')
     a = p.parse_args()
@@ -76,7 +79,20 @@ def main():
         call('POST', '/api/datasources', source)
     else:
         call('PUT', '/api/datasources/uid/' + SOURCE, source)
-    for board in dashboards(a.car_url.rstrip('/'), a.feed_url.rstrip('/'), a.prometheus, a.link):
+    control = (a.control_url or a.car_url).rstrip('/')
+    with_forms = call('GET', '/api/plugins/%s/settings' % FORMS, missing_ok=True) is not None
+    if not with_forms:
+        print('Skipping the Car comfort dashboard: install the Business Forms plugin (%s) and run this again.' % FORMS)
+    else:
+        csource = {'name': 'Car controls (hmg-car-hub)', 'uid': CONTROL, 'type': PLUGIN, 'access': 'proxy',
+                   'jsonData': {'allowedHosts': [control]}}
+        if call('GET', '/api/datasources/uid/' + CONTROL, missing_ok=True) is None:
+            call('POST', '/api/datasources', csource)
+        else:
+            call('PUT', '/api/datasources/uid/' + CONTROL, csource)
+    for board in dashboards(a.car_url.rstrip('/'), a.feed_url.rstrip('/'), a.prometheus, a.link, control):
+        if board['uid'] == 'hmg-comfort' and not with_forms:
+            continue
         call('POST', '/api/dashboards/db', {'dashboard': board, 'folderUid': FOLDER, 'overwrite': True})
         print('Added dashboard: %s/d/%s' % (a.grafana.rstrip('/'), board['uid']))
 

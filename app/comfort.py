@@ -49,6 +49,37 @@ def set_adults(q):
     return {'adults': d['adults'], 'driver': d['driver']}
 
 
+def household():
+    d = adults()
+    return ', '.join('%s: %s' % (a['name'], a['pref']) for a in d['adults']) + (' (driver %s)' % d['driver'] if d['adults'] else '')
+
+
+def adult_set(q):
+    """Per-slot edit for forms: n1..n4 = name (blank keeps, '-' removes), p1..p4 = cooler/neutral/warmer/keep."""
+    cur = [dict(a) for a in adults()['adults']]
+    for i in range(4):
+        n = re.sub(r'[^\w .-]', '', str(q.get('n%d' % (i + 1)) or '')).strip()[:20]
+        pref = str(q.get('p%d' % (i + 1)) or 'keep')
+        if i < len(cur):
+            if n == '-':
+                cur[i] = None
+                continue
+            if n:
+                cur[i]['name'] = n
+            if pref in PREFS:
+                cur[i]['pref'] = pref
+        elif n and n != '-':
+            cur.append({'name': n, 'pref': pref if pref in PREFS else 'neutral'})
+    return set_adults({'adults': [a for a in cur if a]})
+
+
+def passenger_next(q):
+    d = adults()
+    ring = ['No'] + [a['name'] for a in d['adults'] if a['name'] != str(q.get('driver') or d['driver'])]
+    cur = str(q.get('from') or 'No')
+    return {'passenger': ring[(ring.index(cur) + 1) % len(ring)] if cur in ring else ring[0]}
+
+
 def person(name):
     for a in adults()['adults']:
         if a['name'] == name:
@@ -87,7 +118,7 @@ def minutes_from(q):
         m = int(float(q.get('minutes') or car.read_json('comfort.json', {}).get('minutes') or 10))
     except (TypeError, ValueError):
         raise ValueError('Minutes must be a number')
-    return max(1, min(m, car.run_max()))
+    return max(1, min(m, car.max_minutes()))
 
 
 def plan(q):
@@ -123,12 +154,13 @@ def plan(q):
     summary = re.sub(r'\([^)]*\)', '(%d°%s, feels %d°%s)' % (round(real['temp']), c['unit'], round(feels), c['unit']), summary, 1)
     who = ', '.join(['driver'] + [NAMES[k] + (' (%s)' % pas['name'] if k == 'fr' and pas else '') for k in occ])
     note = ' Driver: %s (%s).' % (drv['name'], drv['pref']) if adults()['adults'] else ''
+    req['minutes'] = mins
     return occ, mins, req, '%s.%s Occupied: %s.' % (summary, note, who)
 
 
 def preview(q):
     occ, mins, req, text = plan(q)
-    return {'summary': text, 'occupied': ','.join(occ), 'minutes': mins}
+    return {'summary': text, 'occupied': ','.join(occ), 'minutes': mins, 'household': household()}
 
 
 def start(q):
@@ -152,7 +184,11 @@ def start(q):
         batt, plugged = str(s.get('ev_battery_percentage', '')), str(s.get('ev_battery_is_plugged_in', ''))
         if batt.isdigit() and int(batt) < c['min_battery'] and plugged not in ('True', '1', '2'):
             raise ValueError('Not started: battery at %s%% and unplugged' % batt)
-        car.do('climate', dict(req, _source=SOURCE))
+        if mins > car.run_max():
+            import dogmode
+            dogmode.start_long(dict(req, _source=SOURCE))
+        else:
+            car.do('climate', dict(req, _source=SOURCE))
         LAST['at'] = time.time()
         car.write_json('comfort.json', {'occ': occ, 'minutes': mins})
         label = 'on-demand ' + dt.datetime.now().strftime('%Y-%m-%d %H:%M')
@@ -182,6 +218,10 @@ def handle(action, q):
         return preview(q)
     if action == 'comfort_start':
         return start(q)
+    if action == 'comfort_adult_set':
+        return adult_set(q)
+    if action == 'comfort_passenger_next':
+        return passenger_next(q)
     if action in ('comfort_adults', 'comfort_driver'):
         return set_adults(q)
     raise ValueError('Unknown comfort action')

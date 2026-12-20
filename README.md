@@ -134,7 +134,12 @@ before the times you leave. It is off until you switch it on.
 
 The car page has a Comfort card that starts the climate right now with settings picked for the current weather, using the same temperature bands, seat levels and checks as the scheduled starts. The driver always counts as in the car; tick the other seats that are occupied (rear seats only ever heat). Run time is limited like any other start. It needs your location set in the schedule settings.
 
-Under "Household comfort settings" you can name up to four adults and mark each as cooler, neutral or warmer. Pick the driver, and optionally who sits in the front passenger seat: the driver's preference sets the cabin temperature and their own seat, and the passenger's sets theirs. Cooler shifts the heating and cooling thresholds 5 F (3 C) toward cooler and the cabin temperature 2 F (1 C) lower; warmer does the opposite. The API actions are `comfort_state`, `comfort_preview`, `comfort_start`, `comfort_driver` and `comfort_adults`.
+Under "Household comfort settings" you can name up to four adults and mark each as cooler, neutral or warmer. Pick the driver, and optionally who sits in the front passenger seat: the driver's preference sets the cabin temperature and their own seat, and the passenger's sets theirs. Cooler shifts the heating and cooling thresholds 5 F (3 C) toward cooler and the cabin temperature 2 F (1 C) lower; warmer does the opposite. Runs follow the minutes you ask for. With the longer-runs checkbox on in Setup, anything over 30 minutes (up to 240) is started in back-to-back blocks, the same as a manual climate start.
+
+The API actions are `comfort_state`, `comfort_preview`, `comfort_start`, `comfort_driver`, `comfort_adults`, `comfort_adult_set` (form-style edit of the adults) and `comfort_passenger_next` (steps through who is in the front passenger seat).
+
+### Comfort in Grafana
+`grafana/add-to-grafana.py` also adds a "Car comfort" dashboard: a preview of what would be set, buttons to choose the driver, front passenger and rear occupants, a start button with run time steppers, and a household editor. It needs the Business Forms plugin (`volkovlabs-form-panel`) next to Infinity; without it the script skips this dashboard. Grafana sends the commands from its own server, so give `--control-url` the car page address as Grafana reaches it if that differs from `--car-url`. The car page must accept those requests without a browser sign-in from Grafana (for example on your home network).
 
 ## Car equipment
 For Hyundai and Genesis, the car page reads what your car is equipped with, shows only the seat and heating

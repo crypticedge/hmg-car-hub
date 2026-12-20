@@ -1,0 +1,703 @@
+{
+ "title": "Car comfort",
+ "uid": "hmg-comfort",
+ "tags": [
+  "car"
+ ],
+ "schemaVersion": 39,
+ "refresh": "",
+ "time": {
+  "from": "now-6h",
+  "to": "now"
+ },
+ "templating": {
+  "list": [
+   {
+    "current": {
+     "selected": false,
+     "text": "10",
+     "value": "10"
+    },
+    "hide": 2,
+    "name": "dur",
+    "options": [
+     {
+      "selected": true,
+      "text": "10",
+      "value": "10"
+     }
+    ],
+    "query": "10",
+    "type": "textbox"
+   },
+   {
+    "current": {
+     "selected": false,
+     "text": "No",
+     "value": "No"
+    },
+    "hide": 2,
+    "name": "ocfr",
+    "options": [
+     {
+      "selected": true,
+      "text": "No",
+      "value": "No"
+     }
+    ],
+    "query": "No",
+    "type": "textbox"
+   },
+   {
+    "current": {
+     "selected": false,
+     "text": "No",
+     "value": "No"
+    },
+    "hide": 2,
+    "name": "ocrl",
+    "options": [
+     {
+      "selected": true,
+      "text": "No",
+      "value": "No"
+     }
+    ],
+    "query": "No",
+    "type": "textbox"
+   },
+   {
+    "current": {
+     "selected": false,
+     "text": "No",
+     "value": "No"
+    },
+    "hide": 2,
+    "name": "ocrr",
+    "options": [
+     {
+      "selected": true,
+      "text": "No",
+      "value": "No"
+     }
+    ],
+    "query": "No",
+    "type": "textbox"
+   },
+   {
+    "current": {
+     "selected": false,
+     "text": "Driver",
+     "value": "Driver"
+    },
+    "hide": 2,
+    "name": "drv",
+    "options": [
+     {
+      "selected": true,
+      "text": "Driver",
+      "value": "Driver"
+     }
+    ],
+    "query": "Driver",
+    "type": "textbox"
+   }
+  ]
+ },
+ "panels": [
+  {
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "hmg-car-ctl"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "fixedColor": "text",
+      "mode": "fixed"
+     },
+     "noValue": "Checking the weather..."
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 24,
+    "x": 0,
+    "y": 0
+   },
+   "id": 12,
+   "options": {
+    "colorMode": "none",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "/^summary$/",
+     "values": false
+    },
+    "text": {
+     "valueSize": 14
+    },
+    "textMode": "value"
+   },
+   "targets": [
+    {
+     "columns": [],
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "hmg-car-ctl"
+     },
+     "format": "table",
+     "refId": "C",
+     "root_selector": "",
+     "source": "url",
+     "type": "json",
+     "url": "http://hub:8082/api/car",
+     "url_options": {
+      "body_content_type": "application/json",
+      "body_type": "raw",
+      "data": "{\"action\": \"comfort_preview\", \"occ_fr\": \"${ocfr}\", \"occ_rl\": \"${ocrl}\", \"occ_rr\": \"${ocrr}\", \"minutes\": \"${dur}\"}",
+      "method": "POST"
+     }
+    }
+   ],
+   "title": "Auto comfort: recommended settings for right now",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "hmg-car-ctl"
+   },
+   "gridPos": {
+    "h": 5,
+    "w": 24,
+    "x": 0,
+    "y": 4
+   },
+   "id": 13,
+   "options": {
+    "elements": [
+     {
+      "backgroundColor": "#7a4fd1",
+      "buttonLabel": "Driver: ${drv}",
+      "customCode": "const P=d=>context.grafana.backendService.post('/api/ds/query',{queries:[{refId:'A',datasource:{uid:'hmg-car-ctl',type:'yesoreyeram-infinity-datasource'},type:'json',source:'url',format:'as-is',url:'http://hub:8082/api/car',url_options:{method:'POST',data:JSON.stringify(d),body_type:'raw',body_content_type:'application/json'}}]}).then(r=>{const m=/driver\\\\*\"\\s*:\\s*\\\\*\"([^\"\\\\]+)/.exec(JSON.stringify(r));if(m){context.grafana.locationService.partial({'var-drv':m[1]},true)}else{context.grafana.notifyError(['No driver returned'])}}).catch(x=>context.grafana.notifyError(['Failed: '+((x&&x.message)||x)]));P({action:'comfort_driver',driver:'next',from:'${drv}'});",
+      "foregroundColor": "white",
+      "id": "dr",
+      "labelWidth": 1,
+      "section": "l",
+      "show": "form",
+      "size": "md",
+      "title": "",
+      "type": "button",
+      "uid": "dr",
+      "value": "",
+      "variant": "custom",
+      "width": 0
+     },
+     {
+      "backgroundColor": "#5b616b",
+      "buttonLabel": "Front: ${ocfr}",
+      "customCode": "const P=d=>context.grafana.backendService.post('/api/ds/query',{queries:[{refId:'A',datasource:{uid:'hmg-car-ctl',type:'yesoreyeram-infinity-datasource'},type:'json',source:'url',format:'as-is',url:'http://hub:8082/api/car',url_options:{method:'POST',data:JSON.stringify(d),body_type:'raw',body_content_type:'application/json'}}]}).then(r=>{const m=/passenger\\\\*\"\\s*:\\s*\\\\*\"([^\"\\\\]+)/.exec(JSON.stringify(r));if(m){context.grafana.locationService.partial({'var-ocfr':m[1]},true)}else{context.grafana.notifyError(['No passenger returned'])}}).catch(x=>context.grafana.notifyError(['Failed: '+((x&&x.message)||x)]));P({action:'comfort_passenger_next',from:'${ocfr}',driver:'${drv}'});",
+      "foregroundColor": "white",
+      "id": "t1",
+      "labelWidth": 1,
+      "section": "r",
+      "show": "form",
+      "size": "md",
+      "title": "",
+      "type": "button",
+      "uid": "t1",
+      "value": "",
+      "variant": "custom",
+      "width": 0
+     },
+     {
+      "backgroundColor": "#5b616b",
+      "buttonLabel": "Rear L: ${ocrl}",
+      "customCode": "const E=i=>context.panel.elements.find(e=>e.id===i).value;const C=m=>{try{return window.confirm(m)}catch(x){return true}};const S=d=>context.grafana.backendService.post('/api/ds/query',{queries:[{refId:'A',datasource:{uid:'hmg-car-ctl',type:'yesoreyeram-infinity-datasource'},type:'json',source:'url',format:'as-is',url:'http://hub:8082/api/car',url_options:{method:'POST',data:JSON.stringify(d),body_type:'raw',body_content_type:'application/json'}}]}).then(r=>{const a=r&&r.results&&r.results.A;if(a&&a.error){throw new Error(a.error)}context.grafana.notifySuccess(['Sent: '+d.action]);setTimeout(()=>{context.grafana.refresh&&context.grafana.refresh()},4000)}).catch(x=>context.grafana.notifyError(['Failed: '+((x&&(x.message||(x.data&&x.data.message)))||x)]));context.grafana.locationService.partial({'var-ocrl':'${ocrl}'==='Yes'?'No':'Yes'},true);",
+      "foregroundColor": "white",
+      "id": "t2",
+      "labelWidth": 1,
+      "section": "l",
+      "show": "form",
+      "size": "md",
+      "title": "",
+      "type": "button",
+      "uid": "t2",
+      "value": "",
+      "variant": "custom",
+      "width": 0
+     },
+     {
+      "backgroundColor": "#5b616b",
+      "buttonLabel": "Rear R: ${ocrr}",
+      "customCode": "const E=i=>context.panel.elements.find(e=>e.id===i).value;const C=m=>{try{return window.confirm(m)}catch(x){return true}};const S=d=>context.grafana.backendService.post('/api/ds/query',{queries:[{refId:'A',datasource:{uid:'hmg-car-ctl',type:'yesoreyeram-infinity-datasource'},type:'json',source:'url',format:'as-is',url:'http://hub:8082/api/car',url_options:{method:'POST',data:JSON.stringify(d),body_type:'raw',body_content_type:'application/json'}}]}).then(r=>{const a=r&&r.results&&r.results.A;if(a&&a.error){throw new Error(a.error)}context.grafana.notifySuccess(['Sent: '+d.action]);setTimeout(()=>{context.grafana.refresh&&context.grafana.refresh()},4000)}).catch(x=>context.grafana.notifyError(['Failed: '+((x&&(x.message||(x.data&&x.data.message)))||x)]));context.grafana.locationService.partial({'var-ocrr':'${ocrr}'==='Yes'?'No':'Yes'},true);",
+      "foregroundColor": "white",
+      "id": "t3",
+      "labelWidth": 1,
+      "section": "r",
+      "show": "form",
+      "size": "md",
+      "title": "",
+      "type": "button",
+      "uid": "t3",
+      "value": "",
+      "variant": "custom",
+      "width": 0
+     }
+    ],
+    "initial": {
+     "method": "-"
+    },
+    "layout": {
+     "orientation": "horizontal",
+     "padding": 2,
+     "sections": [
+      {
+       "id": "l",
+       "name": ""
+      },
+      {
+       "id": "r",
+       "name": ""
+      }
+     ],
+     "variant": "split"
+    },
+    "reset": {
+     "variant": "hidden"
+    },
+    "saveDefault": {
+     "variant": "hidden"
+    },
+    "submit": {
+     "variant": "hidden"
+    },
+    "update": {
+     "method": "-"
+    },
+    "updateEnabled": "disabled"
+   },
+   "title": "Who is riding?",
+   "type": "volkovlabs-form-panel"
+  },
+  {
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "hmg-car-ctl"
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 24,
+    "x": 0,
+    "y": 9
+   },
+   "id": 14,
+   "options": {
+    "elements": [
+     {
+      "backgroundColor": "#299c46",
+      "buttonLabel": "START COMFORT (auto settings)",
+      "customCode": "const E=i=>context.panel.elements.find(e=>e.id===i).value;const C=m=>{try{return window.confirm(m)}catch(x){return true}};const S=d=>context.grafana.backendService.post('/api/ds/query',{queries:[{refId:'A',datasource:{uid:'hmg-car-ctl',type:'yesoreyeram-infinity-datasource'},type:'json',source:'url',format:'as-is',url:'http://hub:8082/api/car',url_options:{method:'POST',data:JSON.stringify(d),body_type:'raw',body_content_type:'application/json'}}]}).then(r=>{const a=r&&r.results&&r.results.A;if(a&&a.error){throw new Error(a.error)}context.grafana.notifySuccess(['Sent: '+d.action]);setTimeout(()=>{context.grafana.refresh&&context.grafana.refresh()},4000)}).catch(x=>context.grafana.notifyError(['Failed: '+((x&&(x.message||(x.data&&x.data.message)))||x)]));if(!C('Start comfort now with the recommended settings? Never in an enclosed garage.'))return;return S({action:'comfort_start',driver:'${drv}',occ_fr:'${ocfr}',occ_rl:'${ocrl}',occ_rr:'${ocrr}',minutes:Number('${dur}')||20});",
+      "foregroundColor": "white",
+      "id": "cgo",
+      "labelWidth": 1,
+      "section": "",
+      "show": "form",
+      "size": "lg",
+      "title": "",
+      "type": "button",
+      "uid": "cgo",
+      "value": "",
+      "variant": "custom",
+      "width": 0
+     },
+     {
+      "backgroundColor": "#3d71d9",
+      "buttonLabel": "-1h",
+      "customCode": "const E=i=>context.panel.elements.find(e=>e.id===i).value;const C=m=>{try{return window.confirm(m)}catch(x){return true}};const S=d=>context.grafana.backendService.post('/api/ds/query',{queries:[{refId:'A',datasource:{uid:'hmg-car-ctl',type:'yesoreyeram-infinity-datasource'},type:'json',source:'url',format:'as-is',url:'http://hub:8082/api/car',url_options:{method:'POST',data:JSON.stringify(d),body_type:'raw',body_content_type:'application/json'}}]}).then(r=>{const a=r&&r.results&&r.results.A;if(a&&a.error){throw new Error(a.error)}context.grafana.notifySuccess(['Sent: '+d.action]);setTimeout(()=>{context.grafana.refresh&&context.grafana.refresh()},4000)}).catch(x=>context.grafana.notifyError(['Failed: '+((x&&(x.message||(x.data&&x.data.message)))||x)]));const n=Math.min(480,Math.max(10,(Number('${dur}')||10)+(-60)));context.grafana.locationService.partial({'var-dur':String(n)},true);",
+      "foregroundColor": "white",
+      "id": "da",
+      "labelWidth": 1,
+      "section": "",
+      "show": "bottom",
+      "size": "md",
+      "title": "",
+      "type": "button",
+      "uid": "da",
+      "value": "",
+      "variant": "custom",
+      "width": 0
+     },
+     {
+      "backgroundColor": "#3d71d9",
+      "buttonLabel": "-10m",
+      "customCode": "const E=i=>context.panel.elements.find(e=>e.id===i).value;const C=m=>{try{return window.confirm(m)}catch(x){return true}};const S=d=>context.grafana.backendService.post('/api/ds/query',{queries:[{refId:'A',datasource:{uid:'hmg-car-ctl',type:'yesoreyeram-infinity-datasource'},type:'json',source:'url',format:'as-is',url:'http://hub:8082/api/car',url_options:{method:'POST',data:JSON.stringify(d),body_type:'raw',body_content_type:'application/json'}}]}).then(r=>{const a=r&&r.results&&r.results.A;if(a&&a.error){throw new Error(a.error)}context.grafana.notifySuccess(['Sent: '+d.action]);setTimeout(()=>{context.grafana.refresh&&context.grafana.refresh()},4000)}).catch(x=>context.grafana.notifyError(['Failed: '+((x&&(x.message||(x.data&&x.data.message)))||x)]));const n=Math.min(480,Math.max(10,(Number('${dur}')||10)+(-10)));context.grafana.locationService.partial({'var-dur':String(n)},true);",
+      "foregroundColor": "white",
+      "id": "db",
+      "labelWidth": 1,
+      "section": "",
+      "show": "bottom",
+      "size": "md",
+      "title": "",
+      "type": "button",
+      "uid": "db",
+      "value": "",
+      "variant": "custom",
+      "width": 0
+     },
+     {
+      "backgroundColor": "#5b616b",
+      "buttonLabel": "${dur} min",
+      "customCode": "const E=i=>context.panel.elements.find(e=>e.id===i).value;const C=m=>{try{return window.confirm(m)}catch(x){return true}};const S=d=>context.grafana.backendService.post('/api/ds/query',{queries:[{refId:'A',datasource:{uid:'hmg-car-ctl',type:'yesoreyeram-infinity-datasource'},type:'json',source:'url',format:'as-is',url:'http://hub:8082/api/car',url_options:{method:'POST',data:JSON.stringify(d),body_type:'raw',body_content_type:'application/json'}}]}).then(r=>{const a=r&&r.results&&r.results.A;if(a&&a.error){throw new Error(a.error)}context.grafana.notifySuccess(['Sent: '+d.action]);setTimeout(()=>{context.grafana.refresh&&context.grafana.refresh()},4000)}).catch(x=>context.grafana.notifyError(['Failed: '+((x&&(x.message||(x.data&&x.data.message)))||x)]));return;",
+      "foregroundColor": "white",
+      "id": "dd",
+      "labelWidth": 1,
+      "section": "",
+      "show": "bottom",
+      "size": "md",
+      "title": "",
+      "type": "button",
+      "uid": "dd",
+      "value": "",
+      "variant": "custom",
+      "width": 0
+     },
+     {
+      "backgroundColor": "#3d71d9",
+      "buttonLabel": "+10m",
+      "customCode": "const E=i=>context.panel.elements.find(e=>e.id===i).value;const C=m=>{try{return window.confirm(m)}catch(x){return true}};const S=d=>context.grafana.backendService.post('/api/ds/query',{queries:[{refId:'A',datasource:{uid:'hmg-car-ctl',type:'yesoreyeram-infinity-datasource'},type:'json',source:'url',format:'as-is',url:'http://hub:8082/api/car',url_options:{method:'POST',data:JSON.stringify(d),body_type:'raw',body_content_type:'application/json'}}]}).then(r=>{const a=r&&r.results&&r.results.A;if(a&&a.error){throw new Error(a.error)}context.grafana.notifySuccess(['Sent: '+d.action]);setTimeout(()=>{context.grafana.refresh&&context.grafana.refresh()},4000)}).catch(x=>context.grafana.notifyError(['Failed: '+((x&&(x.message||(x.data&&x.data.message)))||x)]));const n=Math.min(480,Math.max(10,(Number('${dur}')||10)+(10)));context.grafana.locationService.partial({'var-dur':String(n)},true);",
+      "foregroundColor": "white",
+      "id": "dc",
+      "labelWidth": 1,
+      "section": "",
+      "show": "bottom",
+      "size": "md",
+      "title": "",
+      "type": "button",
+      "uid": "dc",
+      "value": "",
+      "variant": "custom",
+      "width": 0
+     },
+     {
+      "backgroundColor": "#3d71d9",
+      "buttonLabel": "+1h",
+      "customCode": "const E=i=>context.panel.elements.find(e=>e.id===i).value;const C=m=>{try{return window.confirm(m)}catch(x){return true}};const S=d=>context.grafana.backendService.post('/api/ds/query',{queries:[{refId:'A',datasource:{uid:'hmg-car-ctl',type:'yesoreyeram-infinity-datasource'},type:'json',source:'url',format:'as-is',url:'http://hub:8082/api/car',url_options:{method:'POST',data:JSON.stringify(d),body_type:'raw',body_content_type:'application/json'}}]}).then(r=>{const a=r&&r.results&&r.results.A;if(a&&a.error){throw new Error(a.error)}context.grafana.notifySuccess(['Sent: '+d.action]);setTimeout(()=>{context.grafana.refresh&&context.grafana.refresh()},4000)}).catch(x=>context.grafana.notifyError(['Failed: '+((x&&(x.message||(x.data&&x.data.message)))||x)]));const n=Math.min(480,Math.max(10,(Number('${dur}')||10)+(60)));context.grafana.locationService.partial({'var-dur':String(n)},true);",
+      "foregroundColor": "white",
+      "id": "de",
+      "labelWidth": 1,
+      "section": "",
+      "show": "bottom",
+      "size": "md",
+      "title": "",
+      "type": "button",
+      "uid": "de",
+      "value": "",
+      "variant": "custom",
+      "width": 0
+     }
+    ],
+    "initial": {
+     "method": "-"
+    },
+    "layout": {
+     "padding": 4,
+     "variant": "single"
+    },
+    "reset": {
+     "variant": "hidden"
+    },
+    "saveDefault": {
+     "variant": "hidden"
+    },
+    "submit": {
+     "variant": "hidden"
+    },
+    "update": {
+     "method": "-"
+    },
+    "updateEnabled": "disabled"
+   },
+   "title": "Start (run time: ${dur} min)",
+   "type": "volkovlabs-form-panel"
+  },
+  {
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "hmg-car-ctl"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "fixedColor": "text",
+      "mode": "fixed"
+     },
+     "noValue": "Loading..."
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 3,
+    "w": 24,
+    "x": 0,
+    "y": 13
+   },
+   "id": 30,
+   "options": {
+    "colorMode": "none",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "/^household$/",
+     "values": false
+    },
+    "text": {
+     "valueSize": 14
+    },
+    "textMode": "value"
+   },
+   "targets": [
+    {
+     "columns": [],
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "hmg-car-ctl"
+     },
+     "format": "table",
+     "refId": "C",
+     "root_selector": "",
+     "source": "url",
+     "type": "json",
+     "url": "http://hub:8082/api/car",
+     "url_options": {
+      "body_content_type": "application/json",
+      "body_type": "raw",
+      "data": "{\"action\": \"comfort_preview\", \"occ_fr\": \"${ocfr}\", \"occ_rl\": \"${ocrl}\", \"occ_rr\": \"${ocrr}\", \"minutes\": \"${dur}\"}",
+      "method": "POST"
+     }
+    }
+   ],
+   "title": "Household",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "yesoreyeram-infinity-datasource",
+    "uid": "hmg-car-ctl"
+   },
+   "gridPos": {
+    "h": 10,
+    "w": 24,
+    "x": 0,
+    "y": 16
+   },
+   "id": 31,
+   "options": {
+    "elements": [
+     {
+      "id": "n1",
+      "labelWidth": 8,
+      "section": "",
+      "title": "Adult 1",
+      "type": "string",
+      "uid": "n1",
+      "value": "",
+      "width": 0
+     },
+     {
+      "id": "p1",
+      "labelWidth": 8,
+      "options": [
+       {
+        "label": "keep",
+        "value": "keep"
+       },
+       {
+        "label": "cooler",
+        "value": "cooler"
+       },
+       {
+        "label": "neutral",
+        "value": "neutral"
+       },
+       {
+        "label": "warmer",
+        "value": "warmer"
+       }
+      ],
+      "section": "",
+      "title": "Likes it",
+      "type": "select",
+      "uid": "p1",
+      "value": "keep",
+      "width": 0
+     },
+     {
+      "id": "n2",
+      "labelWidth": 8,
+      "section": "",
+      "title": "Adult 2",
+      "type": "string",
+      "uid": "n2",
+      "value": "",
+      "width": 0
+     },
+     {
+      "id": "p2",
+      "labelWidth": 8,
+      "options": [
+       {
+        "label": "keep",
+        "value": "keep"
+       },
+       {
+        "label": "cooler",
+        "value": "cooler"
+       },
+       {
+        "label": "neutral",
+        "value": "neutral"
+       },
+       {
+        "label": "warmer",
+        "value": "warmer"
+       }
+      ],
+      "section": "",
+      "title": "Likes it",
+      "type": "select",
+      "uid": "p2",
+      "value": "keep",
+      "width": 0
+     },
+     {
+      "id": "n3",
+      "labelWidth": 8,
+      "section": "",
+      "title": "Adult 3",
+      "type": "string",
+      "uid": "n3",
+      "value": "",
+      "width": 0
+     },
+     {
+      "id": "p3",
+      "labelWidth": 8,
+      "options": [
+       {
+        "label": "keep",
+        "value": "keep"
+       },
+       {
+        "label": "cooler",
+        "value": "cooler"
+       },
+       {
+        "label": "neutral",
+        "value": "neutral"
+       },
+       {
+        "label": "warmer",
+        "value": "warmer"
+       }
+      ],
+      "section": "",
+      "title": "Likes it",
+      "type": "select",
+      "uid": "p3",
+      "value": "keep",
+      "width": 0
+     },
+     {
+      "id": "n4",
+      "labelWidth": 8,
+      "section": "",
+      "title": "Adult 4",
+      "type": "string",
+      "uid": "n4",
+      "value": "",
+      "width": 0
+     },
+     {
+      "id": "p4",
+      "labelWidth": 8,
+      "options": [
+       {
+        "label": "keep",
+        "value": "keep"
+       },
+       {
+        "label": "cooler",
+        "value": "cooler"
+       },
+       {
+        "label": "neutral",
+        "value": "neutral"
+       },
+       {
+        "label": "warmer",
+        "value": "warmer"
+       }
+      ],
+      "section": "",
+      "title": "Likes it",
+      "type": "select",
+      "uid": "p4",
+      "value": "keep",
+      "width": 0
+     },
+     {
+      "backgroundColor": "#299c46",
+      "buttonLabel": "SAVE HOUSEHOLD",
+      "customCode": "const E=i=>context.panel.elements.find(e=>e.id===i).value;const C=m=>{try{return window.confirm(m)}catch(x){return true}};const S=d=>context.grafana.backendService.post('/api/ds/query',{queries:[{refId:'A',datasource:{uid:'hmg-car-ctl',type:'yesoreyeram-infinity-datasource'},type:'json',source:'url',format:'as-is',url:'http://hub:8082/api/car',url_options:{method:'POST',data:JSON.stringify(d),body_type:'raw',body_content_type:'application/json'}}]}).then(r=>{const a=r&&r.results&&r.results.A;if(a&&a.error){throw new Error(a.error)}context.grafana.notifySuccess(['Sent: '+d.action]);setTimeout(()=>{context.grafana.refresh&&context.grafana.refresh()},4000)}).catch(x=>context.grafana.notifyError(['Failed: '+((x&&(x.message||(x.data&&x.data.message)))||x)]));return S({action:'comfort_adult_set',n1:E('n1'),p1:E('p1'),n2:E('n2'),p2:E('p2'),n3:E('n3'),p3:E('p3'),n4:E('n4'),p4:E('p4')});",
+      "foregroundColor": "white",
+      "id": "hsave",
+      "labelWidth": 1,
+      "section": "",
+      "show": "bottom",
+      "size": "md",
+      "title": "",
+      "type": "button",
+      "uid": "hsave",
+      "value": "",
+      "variant": "custom",
+      "width": 0
+     }
+    ],
+    "initial": {
+     "method": "-"
+    },
+    "layout": {
+     "padding": 4,
+     "variant": "single"
+    },
+    "reset": {
+     "variant": "hidden"
+    },
+    "saveDefault": {
+     "variant": "hidden"
+    },
+    "submit": {
+     "variant": "hidden"
+    },
+    "update": {
+     "method": "-"
+    },
+    "updateEnabled": "disabled"
+   },
+   "title": "Household settings (blank name keeps, - removes)",
+   "type": "volkovlabs-form-panel"
+  }
+ ],
+ "editable": true
+}
