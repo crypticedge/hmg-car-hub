@@ -21,6 +21,12 @@ table{border-collapse:collapse;width:100%}td{padding:4px 8px;border-bottom:1px s
 <div class="t ev"><small>Charging</small><div id=chg>-</div></div><div class=t><small>Climate</small><div id=clim>-</div></div>
 <div class=t><small>Openings &amp; tires</small><div id=open>-</div></div><div class=t><small>Odometer</small><div id=odo>-</div></div></div>
 <div class="g cards">
+<section><h3>Comfort (auto settings)</h3><p id=csum style="margin:0 0 8px">Checking the weather...</p>
+<div class=row><label>Driver<select id=cdrv onchange=csetdrv()></select></label><label>Front passenger is<select id=cpas onchange=cprev()></select></label></div>
+<div class=row><label class=c><input id=ofr type=checkbox onchange=cprev()>Front passenger</label><label class=c><input id=orl type=checkbox onchange=cprev()>Rear left</label><label class=c><input id=orr type=checkbox onchange=cprev()>Rear right</label></div>
+<div class=row><label>Minutes<input id=cmin type=number value=10 min=1 max=240 onchange=cprev()></label><button class=p onclick="cstart()">Start comfort</button></div>
+<small>Picks temperature, defrost, heated wheel and seat heat or cooling for the weather right now, the way scheduled starts do. Only occupied seats are set. Never in an enclosed garage.</small>
+<details><summary>Household comfort settings</summary><small>Name the adults and pick how each likes it. Cooler shifts the heat and cooling thresholds 5&deg;F (3&deg;C) and the cabin temperature 2&deg;F (1&deg;C) toward cooler, warmer the opposite.</small><div id=adl></div><button class=p onclick=asave()>Save household</button></details></section>
 <section><h3>Climate</h3><div class=row><label><span class=tu>Temp &deg;F</span><input id=temp type=number value=72 min=62 max=82></label><label>Minutes<input id=minutes type=number value=10 min=1 max=10></label></div>
 <div class=row><label class=c><input id=air type=checkbox checked>Cabin heat / AC</label><label class=c><input id=defrost type=checkbox>Front defrost</label><label class=c><input id=wheel type=checkbox>Heated wheel</label><label class=c><input id=rear type=checkbox>Rear window + mirrors</label></div>
 <div class=row><label>Driver<select id=fl class=seat></select></label><label>Passenger<select id=fr class=seat></select></label><label>Rear left<select id=rl class=seat></select></label><label>Rear right<select id=rr class=seat></select></label></div>
@@ -94,6 +100,13 @@ for(const s of document.querySelectorAll('.lim'))if(!s.length)for(let n=50;n<=10
 $('svm').hidden=info.us_bluelink===false;$('eqbox').hidden=info.us_bluelink===false;engine(info.engine)}
 function showDog(d){if(d.error){$('dstate').textContent=d.error;return}set('dstate',d.active?d.kind+' RUNNING until '+when(d.ends)+': '+d.message:'Off'+(d.last?'. Last: '+d.last:''),d.active?'warn':'')}
 async function dog(action){showDog(await post({action,temp:v('dtemp'),hours:v('dhours'),ack:$('dack').checked}));logs()}
+const occ=()=>['fr','rl','rr'].filter(k=>$('o'+k).checked).join(',')
+async function cprev(){try{const r=await post({action:'comfort_preview',occ:occ(),minutes:v('cmin'),driver:v('cdrv'),passenger:v('cpas')});$('csum').textContent=r.error||r.summary}catch(e){$('csum').textContent='Request failed: '+e.message}}
+async function cstart(){if(!confirm('Start comfort now? Never in an enclosed garage.\n\n'+$('csum').textContent))return;const bs=document.querySelectorAll('button');bs.forEach(b=>b.disabled=true);set('msg','Starting comfort...');try{const r=await post({action:'comfort_start',occ:occ(),minutes:v('cmin'),driver:v('cdrv'),passenger:v('cpas')});set('msg',r.error||('Sent: '+r.summary+' The car should show it on after about 40 seconds.'))}catch(e){set('msg','Request failed: '+e.message)}bs.forEach(b=>b.disabled=false);logs()}
+function showAd(s){const a=s.adults||[];$('cdrv').innerHTML=a.map(x=>'<option>'+x.name.replace(/</g,'')).join('');$('cdrv').value=s.driver;{const pv=$('cpas').value;$('cpas').innerHTML='<option value="">not set'+a.map(x=>'<option>'+x.name.replace(/</g,'')).join('');$('cpas').value=pv}const L=$('adl');L.innerHTML='';for(let i=0;i<4;i++){const x=a[i]||{name:'',pref:'neutral'};const d=document.createElement('div');d.className='row';d.innerHTML='<input id=an'+i+' placeholder="Name" maxlength=20><select id=ap'+i+'><option>cooler<option>neutral<option>warmer</select>';L.appendChild(d);$('an'+i).value=x.name;$('ap'+i).value=x.pref}}
+async function csetdrv(){try{await post({action:'comfort_driver',driver:v('cdrv'),passenger:v('cpas')})}catch(e){}cprev()}
+async function asave(){const ad=[0,1,2,3].map(i=>({name:v('an'+i),pref:v('ap'+i)})).filter(x=>x.name.trim());try{const r=await post({action:'comfort_adults',adults:ad,driver:v('cdrv'),passenger:v('cpas')});if(r.error)set('msg',r.error);else{showAd(r);set('msg','Household saved')}}catch(e){set('msg','Save failed: '+e.message)}cprev()}
+post({action:'comfort_state'}).then(s=>{showAd(s);for(const k of (s.occ||'').split(','))if($('o'+k))$('o'+k).checked=true;if(s.minutes)$('cmin').value=s.minutes;cprev()});setInterval(cprev,600000)
 post({action:'dog_state'}).then(showDog);setInterval(()=>post({action:'dog_state'}).then(showDog),30000)
 post({action:'info'}).then(i=>{info=i;options();post({action:'last'}).then(show)})
 post({action:'last_location'}).then(loc);logs();setInterval(logs,60000)

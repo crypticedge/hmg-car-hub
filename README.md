@@ -130,6 +130,12 @@ before the times you leave. It is off until you switch it on.
   confirm the car is never left in a garage or other enclosed space when starts are scheduled. Exhaust can kill.
 - Tested with real starts on one Hyundai EV (USA). Not tested on other vehicles.
 
+## Comfort button
+
+The car page has a Comfort card that starts the climate right now with settings picked for the current weather, using the same temperature bands, seat levels and checks as the scheduled starts. The driver always counts as in the car; tick the other seats that are occupied (rear seats only ever heat). Run time is limited like any other start. It needs your location set in the schedule settings.
+
+Under "Household comfort settings" you can name up to four adults and mark each as cooler, neutral or warmer. Pick the driver, and optionally who sits in the front passenger seat: the driver's preference sets the cabin temperature and their own seat, and the passenger's sets theirs. Cooler shifts the heating and cooling thresholds 5 F (3 C) toward cooler and the cabin temperature 2 F (1 C) lower; warmer does the opposite. The API actions are `comfort_state`, `comfort_preview`, `comfort_start`, `comfort_driver` and `comfort_adults`.
+
 ## Car equipment
 For Hyundai and Genesis, the car page reads what your car is equipped with, shows only the seat and heating
 controls it has, and lists other features. Items marked "Manufacturer app only" (such as the front trunk,

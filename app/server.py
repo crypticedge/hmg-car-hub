@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import car
-import dogmode, markets, notify, photos, schedule, security, tripcheck
+import comfort, dogmode, markets, notify, photos, schedule, security, tripcheck
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GRAFANA_URL = os.environ.get('GRAFANA_URL', '').rstrip('/')
@@ -176,6 +176,8 @@ class Web(BaseHTTPRequestHandler):
                 result = setup(q)
             elif self.path == '/api/schedule':
                 result = schedule.handle(q)
+            elif str(q['action']).startswith('comfort_'):
+                result = comfort.handle(q['action'], q)
             elif q['action'] == 'dog_start':
                 result = dogmode.start(q)
             elif q['action'] == 'dog_stop':
